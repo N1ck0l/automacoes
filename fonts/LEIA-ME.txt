@@ -1,0 +1,3 @@
+Fontes usadas pelo index.html, hospedadas aqui (subconjunto "latin", fontes variáveis).
+Inter, JetBrains Mono e Plus Jakarta Sans — SIL Open Font License 1.1
+(https://openfontlicense.org). Origem: Google Fonts.
