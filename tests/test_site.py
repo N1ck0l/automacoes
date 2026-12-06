@@ -106,8 +106,9 @@ class TestSiteNavegador(unittest.TestCase):
         cls.navegador.close()
         cls._pw.stop()
 
-    def _abrir(self, consulta="", largura=1280):
-        pagina = self.navegador.new_page(viewport={"width": largura, "height": 900})
+    def _abrir(self, consulta="", largura=1280, movimento="no-preference"):
+        pagina = self.navegador.new_page(viewport={"width": largura, "height": 900},
+                                         reduced_motion=movimento)
         externas = []
 
         def rota(route):
@@ -157,10 +158,56 @@ class TestSiteNavegador(unittest.TestCase):
         largura = pagina.evaluate("document.documentElement.scrollWidth")
         self.assertLessEqual(largura, 320)
 
+    def test_pausar_congela_a_simulacao(self):
+        pagina, _, _ = self._abrir()
+        pagina.locator("#conversa").scroll_into_view_if_needed()
+        visiveis = "document.querySelectorAll('#conversa .msg:not(.escondida)').length"
+        pagina.wait_for_function(visiveis + " >= 2", timeout=10000)
+        pagina.locator("#btnPausa").click()
+        self.assertEqual(pagina.locator("#btnPausa").get_attribute("aria-pressed"), "true")
+        antes = pagina.evaluate(visiveis)
+        pagina.wait_for_timeout(2500)
+        self.assertEqual(pagina.evaluate(visiveis), antes)
+        pagina.locator("#btnPausa").click()
+        pagina.wait_for_function(visiveis + " > " + str(antes), timeout=10000)
+
+    def test_movimento_reduzido_mostra_o_resultado_final(self):
+        pagina, _, erros = self._abrir(movimento="reduce")
+        pagina.locator("#conversa").scroll_into_view_if_needed()
+        pagina.wait_for_selector("#painelResumo.completo", timeout=3000)
+        self.assertEqual(pagina.locator("#conversa .msg.escondida").count(), 0)
+        self.assertEqual(pagina.locator("#painelResumo dd.pendente").count(), 0)
+        self.assertTrue(pagina.locator("#nota.validada").count())
+        self.assertEqual(erros, [])
+
+    def test_investimento_e_afirmacoes_verdadeiras(self):
+        pagina, _, _ = self._abrir()
+        texto = pagina.locator("#investimento").inner_text()
+        self.assertIn("R$ 1.500", texto)
+        self.assertIn("uma clínica médica da região", texto)
+        corpo = pagina.locator("body").inner_text().lower()
+        self.assertNotIn("clínicas atendidas", corpo)
+        self.assertNotIn("nf-e ", corpo.replace("nfs-e", ""))
+
+    def test_celular_pagina_enxuta_e_botao_fixo(self):
+        pagina, _, _ = self._abrir(largura=390)
+        self.assertLess(pagina.evaluate("document.documentElement.scrollHeight"), 10500)
+        botao = pagina.locator(".wa-flutuante")
+        self.assertEqual(botao.count(), 1)
+        self.assertFalse("btn-whatsapp" in (botao.get_attribute("class") or ""))
+        pagina.evaluate("window.scrollTo(0, 1500)")
+        pagina.wait_for_function("document.querySelector('.wa-flutuante').classList.contains('visivel')")
+        for alvo in pagina.locator(".btn-cenario, .catalogo-btn, .btn-ctrl, .nav-btn").all():
+            caixa = alvo.bounding_box()
+            if caixa:
+                self.assertGreaterEqual(round(caixa["height"]), 44)
+
+
     def test_impressao_esconde_o_que_e_so_de_tela(self):
         pagina, _, _ = self._abrir()
         pagina.emulate_media(media="print")
-        for seletor in ("#roi", "#solucoes", "#duvidas", ".nav-topo", ".cta-botoes"):
+        for seletor in ("#roi", "#solucoes", "#duvidas", ".nav-topo", ".cta-botoes",
+                        "#investimento", ".wa-flutuante", ".faixa", "footer"):
             self.assertFalse(pagina.locator(seletor).first.is_visible(), seletor)
         for seletor in ("#triagem", "#nfe", "#implantacao", "#contato .numero"):
             self.assertTrue(pagina.locator(seletor).first.is_visible(), seletor)

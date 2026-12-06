@@ -10,8 +10,9 @@ privado separado.
 | Arquivo | O que é |
 |---|---|
 | `index.html` | A página inteira: HTML, CSS e JavaScript, sem dependências externas |
-| `fonts/` | Inter, JetBrains Mono e Plus Jakarta Sans hospedadas aqui (sem Google Fonts) |
-| `og-image.png` | Imagem de prévia ao compartilhar o link |
+| `fonts/` | Inter, JetBrains Mono, Plus Jakarta Sans e Instrument Serif (itálico) hospedadas aqui (sem Google Fonts) |
+| `og-image.png` | Imagem de prévia ao compartilhar o link (1200×630) |
+| `apple-touch-icon.png` | Ícone ao salvar a página na tela inicial do celular |
 | `demonstracao.pdf` | PDF baixado pelo botão da página, gerado a partir do `index.html` |
 | `tests/test_site.py` | Testes da página (estáticos e no navegador) |
 
@@ -20,6 +21,17 @@ privado separado.
 - `?clinica=Nome` mostra o nome da clínica no topo e na mensagem do WhatsApp
   (até 60 caracteres, inserido como texto).
 - `&seg=odonto` ou `&seg=medico` escolhe o exemplo da simulação.
+
+## Animações
+
+Todas animam só `transform` e `opacity`, pausam fora da tela e respeitam o
+"reduzir movimento" do sistema: nesse caso a página já abre no estado final
+(conversa completa, resumo preenchido, nota validada). Nenhuma biblioteca externa.
+
+## Foto em "Quem faz"
+
+A seção de investimento mostra um monograma ("N"). Para trocar por foto, siga o
+comentário no `index.html` (procure `quem-foto`): imagem quadrada de 144×144 px.
 
 ## Medição de acesso
 
