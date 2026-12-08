@@ -60,6 +60,10 @@ Google Flow). Regras: telas em branco verde-menta, sem texto ou logotipo legíve
 sem rosto em foco, câmera parada e volta sem emenda. As telas dos sistemas são
 sempre capturas reais. O rodapé avisa isso em toda página que usa uma cena.
 
+Toda cena passa pelo mesmo tratamento de cor (`VISUAL` no `codificar.sh`): menos
+saturação, meios-tons puxando para o verde-menta e cantos mais escuros. As imagens
+dos serviços usam o mesmo filtro, em 1200×900 e qualidade 74.
+
 O vídeo só é baixado perto da tela e só toca com metade dele visível. Com
 "reduzir movimento", economia de dados ou animações pausadas, fica o pôster.
 

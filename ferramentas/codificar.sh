@@ -65,7 +65,11 @@ LIMITE_POSTER=90000
 
 CORTE=(-ss "$INICIO")
 [ -z "$DURACAO" ] || CORTE+=(-t "$DURACAO")
-ESCALA="scale=$LARGURA:-2:flags=lanczos,fps=24,format=yuv420p"
+# O "visual do site", igual em toda cena: menos saturação, meios-tons puxando para o verde-menta,
+# sombras um pouco mais frias e cantos mais escuros. Sem granulação aqui: ela pesaria no vídeo,
+# e o site já põe a sua por cima, em CSS.
+VISUAL="eq=contrast=1.07:saturation=0.86:gamma=0.97,colorbalance=rs=-0.04:gs=0.02:bs=0.03:rm=-0.04:gm=0.03:bm=0.02:rh=0.01:gh=0.02:bh=0,vignette=angle=PI/5"
+ESCALA="scale=$LARGURA:-2:flags=lanczos,$VISUAL,fps=24,format=yuv420p"
 if [ -n "$FUSAO" ]; then
   # corpo = [F, D]; o fim do corpo se dissolve no começo [0, F]: o último quadro vira o primeiro.
   FIM_DO_CORPO=$(awk "BEGIN { print $DURACAO - 2 * $FUSAO }")

@@ -220,6 +220,23 @@ class TestCodificarDePontaAPonta(unittest.TestCase):
         self.assertIn("width=640", self._sonda(poster))
         self.assertIn(b"WEBP", poster.read_bytes()[:16])
 
+    def _cor_media(self, imagem, recorte):
+        """Cor média (R, G, B) de um recorte "l:a:x:y" da imagem, lida pelo próprio ffmpeg."""
+        r = subprocess.run(["ffmpeg", "-v", "error", "-i", str(imagem), "-vf", f"crop={recorte},scale=1:1:flags=area",
+                            "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True, check=True)
+        return tuple(r.stdout[:3])
+
+    def test_toda_cena_sai_com_o_mesmo_tratamento_de_cor(self):
+        # cinza liso na entrada: no pôster, os cantos ficam mais escuros que o meio e o meio puxa para o verde-menta
+        entrada = self._clipe("cinza.mp4", "color=c=0x808080:s=640x360:r=24", segundos=2)
+        r = self._rodar(str(entrada), "estudos", "--duracao", "1", "--largura", "640")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        poster = self.pasta / "assets/cenas/estudos-poster.webp"
+        meio = self._cor_media(poster, "160:90:240:135")
+        canto = self._cor_media(poster, "64:36:0:0")
+        self.assertLess(sum(canto), sum(meio) - 30, f"canto {canto}, meio {meio}")
+        self.assertGreater(meio[1], meio[0], f"meio {meio} sem puxar para o verde")
+
     def test_recusa_o_que_passa_do_orcamento(self):
         # 1 s de ruído em 480×270 não comprime: o MP4 sai com ~940 KB, acima dos 700 KB, e o teste leva ~2 s
         entrada = self._clipe("ruido.mp4", "nullsrc=s=480x270:r=24,geq=random(1)*255:128:128", segundos=2)
