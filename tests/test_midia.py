@@ -192,8 +192,9 @@ class TestCodificarDePontaAPonta(unittest.TestCase):
         self.assertIn(b"WEBP", poster.read_bytes()[:16])
 
     def test_recusa_o_que_passa_do_orcamento(self):
-        entrada = self._clipe("ruido.mp4", "nullsrc=s=1280x720:r=24,geq=random(1)*255:128:128")
-        r = self._rodar(str(entrada), "estrelas", "--duracao", "5")
+        # 1 s de ruído em 480×270 não comprime: o MP4 sai com ~940 KB, acima dos 700 KB, e o teste leva ~2 s
+        entrada = self._clipe("ruido.mp4", "nullsrc=s=480x270:r=24,geq=random(1)*255:128:128", segundos=2)
+        r = self._rodar(str(entrada), "estrelas", "--duracao", "1", "--largura", "480")
         self.assertEqual(r.returncode, 4, r.stdout + r.stderr)
         self.assertIn("orçamento", r.stderr)
 
