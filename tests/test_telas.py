@@ -1,0 +1,101 @@
+"""ferramentas/telas.py: põe capturas reais nas telas verde-menta das cenas (ou apaga a tela).
+Roda só onde há numpy e Pillow (na máquina de quem edita as cenas); no CI, pula."""
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+TELAS = Path(__file__).resolve().parent.parent / "ferramentas" / "telas.py"
+try:
+    import numpy as np
+    from PIL import Image, ImageDraw
+    DEPENDENCIAS = True
+except ImportError:
+    DEPENDENCIAS = False
+
+FUNDO, MENTA, PELE = (90, 80, 70), (195, 232, 208), (205, 150, 120)
+QUADRO = (640, 360)
+TELA = [(200, 100), (440, 110), (430, 260), (190, 250)]  # um pouco torta, como nas cenas
+
+
+@unittest.skipUnless(DEPENDENCIAS, "numpy/Pillow indisponíveis")
+class TestTelas(unittest.TestCase):
+    def setUp(self):
+        self.pasta = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.pasta)
+        quadro = Image.new("RGB", QUADRO, FUNDO)
+        desenho = ImageDraw.Draw(quadro)
+        desenho.polygon(TELA, fill=MENTA)
+        desenho.ellipse((400, 200, 470, 270), fill=PELE)  # um dedo na frente do canto da tela
+        self.quadro = self.pasta / "quadro.png"
+        quadro.save(self.quadro)
+        self.captura = self.pasta / "captura.png"
+        Image.new("RGB", (320, 200), (200, 30, 40)).save(self.captura)
+
+    def _rodar(self, *argumentos):
+        saida = self.pasta / "saida.png"
+        r = subprocess.run([sys.executable, str(TELAS), str(self.quadro), str(saida), *argumentos],
+                           capture_output=True, text=True, timeout=120)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return np.asarray(Image.open(saida).convert("RGB")).astype(int)
+
+    def test_captura_entra_no_lugar_da_tela(self):
+        px = self._rodar("--tela", "150,80,480,290", str(self.captura))
+        r, g, b = px[175, 310]  # meio da tela
+        self.assertGreater(r, 120, px[175, 310])
+        self.assertLess(g, 90, px[175, 310])
+
+    def test_fora_da_tela_nada_muda(self):
+        px = self._rodar("--tela", "150,80,480,290", str(self.captura))
+        for y, x in ((20, 20), (330, 600), (175, 100)):
+            self.assertEqual(tuple(px[y, x]), FUNDO, (y, x))
+
+    def test_o_que_esta_na_frente_da_tela_continua_na_frente(self):
+        px = self._rodar("--tela", "150,80,480,290", str(self.captura))
+        self.assertTrue(np.all(np.abs(px[235, 435] - PELE) < 12), px[235, 435])
+
+    def test_papel_bege_ao_lado_da_tela_continua_igual(self):
+        # páginas de livro (bege, verde quase igual ao vermelho) dentro da caixa não são tela
+        quadro = Image.open(self.quadro); ImageDraw.Draw(quadro).rectangle((455, 120, 475, 200), fill=(230, 225, 200)); quadro.save(self.quadro)
+        px = self._rodar("--tela", "150,80,480,290", "apagada")
+        self.assertEqual(tuple(px[160, 465]), (230, 225, 200))
+
+    def test_tela_apagada_fica_escura(self):
+        px = self._rodar("--tela", "150,80,480,290", "apagada")
+        self.assertLess(px[175, 310].sum(), 120, px[175, 310])
+
+    def test_cantos_fixos_trocam_o_que_nao_e_menta(self):
+        # um quadro de parede (papel creme, não menta): os oito números são os cantos, na ordem do relógio
+        px = self._rodar("--tela", "20,20,120,20,120,160,20,160", str(self.captura))
+        self.assertGreater(px[90, 70][0], 120, px[90, 70])
+        self.assertLess(px[90, 70][1], 90, px[90, 70])
+        self.assertEqual(tuple(px[175, 100]), FUNDO)
+
+    def test_tela_menta_mais_escura_tambem_e_achada(self):
+        # tela fora de foco, num canto mais escuro da cena: menta apagado
+        Image.new("RGB", QUADRO, FUNDO).save(self.quadro)
+        quadro = Image.open(self.quadro); ImageDraw.Draw(quadro).polygon(TELA, fill=(96, 120, 99)); quadro.save(self.quadro)
+        px = self._rodar("--tela", "150,80,480,290", str(self.captura))
+        self.assertLess(px[175, 310][1], 70, px[175, 310])
+
+    def test_desfoque_opcional_da_captura(self):
+        listrada = Image.new("RGB", (320, 200), (255, 255, 255))
+        d = ImageDraw.Draw(listrada)
+        for x in range(0, 320, 4):
+            d.line([(x, 0), (x, 200)], fill=(0, 0, 0), width=2)
+        listrada.save(self.captura)
+        nitida = self._rodar("--tela", "150,80,480,290", str(self.captura))[150:200, 260:360]
+        borrada = self._rodar("--tela", "150,80,480,290", f"{self.captura}@3")[150:200, 260:360]
+        self.assertLess(borrada.std(), nitida.std() * 0.6)
+
+    def test_recusa_caixa_sem_tela_menta(self):
+        r = subprocess.run([sys.executable, str(TELAS), str(self.quadro), str(self.pasta / "s.png"),
+                            "--tela", "0,0,100,60", str(self.captura)], capture_output=True, text=True, timeout=120)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("menta", r.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()

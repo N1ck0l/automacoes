@@ -39,6 +39,7 @@ Na página de clínicas:
 | `assets/foto.webp`, `assets/retrato.webp` | Foto da seção "Sobre" e o retrato redondo do topo |
 | `assets/video/`, `assets/cenas/` | Cenas em vídeo (`<cena>.mp4` e `.webm`) e seus pôsteres, mais as imagens dos serviços |
 | `ferramentas/codificar.sh` | Corta, comprime e confere o peso de uma cena (`codificar.sh <entrada> <cena> [--duracao s] [--fusao s] [--largura px]`) |
+| `ferramentas/telas.py` | Põe uma captura real (ou a tela apagada) no lugar da tela verde-menta de uma cena (`telas.py <entrada> <saida> --tela X0,Y0,X1,Y1 <captura[@desfoque]\|apagada>`); precisa de numpy e Pillow |
 | `assets/projetos/` | Capturas dos projetos (`<projeto>-<n>.webp`), com nomes, logos e fotos de clientes desfocados |
 | `fonts/` | Inter, JetBrains Mono, Plus Jakarta Sans e Instrument Serif (itálico), hospedadas aqui |
 | `og-image.png`, `apple-touch-icon.png` | Prévia ao compartilhar e ícone da tela inicial |
@@ -62,7 +63,9 @@ final. Sem JavaScript, todo o conteúdo aparece.
 As cenas de `/` e `/en/` são ambientação feita por IA (imagens no Gemini, vídeo no
 Google Flow). Regras: telas em branco verde-menta, sem texto ou logotipo legível,
 sem rosto em foco, câmera parada e volta sem emenda. As telas dos sistemas são
-sempre capturas reais. O rodapé avisa isso em toda página que usa uma cena.
+sempre capturas reais: o `telas.py` acha a tela menta em cada quadro e encaixa a
+captura em perspectiva (a triagem usa a simulação de `/clinicas/`); celular sem
+captura que sirva fica com a tela apagada. Depois, o vídeo passa pelo `codificar.sh`. O rodapé avisa isso em toda página que usa uma cena.
 
 Toda cena passa pelo mesmo tratamento de cor (`VISUAL` no `codificar.sh`): menos
 saturação, meios-tons puxando para o verde-menta e cantos mais escuros. As imagens
