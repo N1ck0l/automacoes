@@ -432,7 +432,8 @@
 
     var perto = new IntersectionObserver(function (entradas) {
       entradas.forEach(function (e) {
-        if (e.isIntersecting) { carregar(e.target); perto.unobserve(e.target); }
+        // pausado pela pessoa: não gasta dados com um vídeo que não vai tocar (tocar() carrega ao retomar)
+        if (e.isIntersecting && !pausado()) { carregar(e.target); perto.unobserve(e.target); }
       });
     }, { rootMargin: "600px 0px" });
     var visivel = new IntersectionObserver(function (entradas) {

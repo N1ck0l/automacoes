@@ -200,6 +200,15 @@ class TestCenasNavegador(unittest.TestCase):
         pagina.evaluate("document.querySelector('.pausar-movimento').click()")
         pagina.wait_for_function("window.__cenas.tocando === 0", timeout=3000)
 
+    def test_animacoes_pausadas_nao_baixam_video(self):
+        pagina, videos, _, _ = self._abrir(antes="localStorage.setItem('movimento', 'pausado')")
+        self._rolar_ate(pagina, "#cena-1")
+        self.assertEqual(pagina.evaluate("window.__cenas.carregadas"), 0)
+        self.assertEqual(videos, [])
+        # ao retomar, a cena visível carrega e toca
+        pagina.evaluate("document.querySelector('.pausar-movimento').click()")
+        pagina.wait_for_function("window.__cenas.tocando === 1", timeout=3000)
+
     def test_movimento_reduzido_nao_baixa_video(self):
         pagina, videos, _, _ = self._abrir(movimento="reduce")
         for seletor in ("#cena-1", "#cena-2"):
