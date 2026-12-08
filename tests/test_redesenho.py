@@ -19,6 +19,7 @@ RETRATO = {PT: "Você fala direto com o Nickolas", EN: "You talk directly to Nic
 NUMEROS_COMBINADOS = ["4", "1", "30 min"]
 SEM_PROVA = ("tráfego pago", "paid traffic", "paid ads", "google ads", "meta ads")
 VITRINES = ["restaurante", "estudos", "estrelas", "psicologas"]
+EMAIL = "nickolasfelipe225@gmail.com"
 
 if PLAYWRIGHT_OK:
     from playwright.sync_api import sync_playwright
@@ -203,6 +204,13 @@ class TestFim(unittest.TestCase):
             video = _um(_um(contato, _classe("cena")), lambda e: e["tag"] == "video")
             self.assertTrue(video["a"]["data-mp4"].endswith("assets/video/contato.mp4"))
             self.assertIsNotNone(_um(contato, _classe("contato-veu")))
+
+    def test_contato_tem_dois_caminhos(self):
+        for pagina in PAGINAS:
+            contato = _um(_arvore(pagina), _id(IDS[pagina]["contato"]))
+            links = [a["a"].get("href", "") for a in _todos(contato, lambda e: e["tag"] == "a")]
+            self.assertTrue(any(h.startswith("https://wa.me/") for h in links), pagina.parent.name)
+            self.assertIn(f"mailto:{EMAIL}", links, pagina.parent.name)
 
     def test_rodape_completo(self):
         outros = {PT: ('href="clinicas/"', 'href="restaurantes/"', 'href="en/"'),
