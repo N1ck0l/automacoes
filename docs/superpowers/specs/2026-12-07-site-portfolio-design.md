@@ -120,3 +120,11 @@ falsa).
 
 Paleta exata dentro da identidade atual (tinta verde-escura + menta), textos
 finais, ordem dos projetos, quais capturas entram primeiro.
+
+## Regras da mídia feita por IA (2026-12-08)
+
+As cenas de `/` e `/en/` são só ambientação, geradas por IA. Telas em branco
+verde-menta, sem texto, logotipo ou QR legível, sem rosto em foco (mãos podem),
+câmera parada e primeiro quadro igual ao último, para o vídeo voltar sem emenda.
+O que mostra um sistema é sempre captura real, com nomes desfocados. Toda página
+com cena leva no rodapé o aviso de que as cenas foram geradas por IA.

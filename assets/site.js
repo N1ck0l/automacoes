@@ -152,6 +152,63 @@
     });
   }
 
+  /* ---------- Linhas que se desenham com a rolagem ([data-linha]) ---------- */
+  // O CSS desenha a linha com --progresso (0 a 1); sem JS, com movimento reduzido ou pausa, ela já aparece inteira.
+  function iniciarLinhas() {
+    var linhas = todos("[data-linha]");
+    if (!linhas.length) return;
+    if (semMovimento) {
+      linhas.forEach(function (el) { el.style.setProperty("--progresso", "1"); });
+      return;
+    }
+    aoRolar.push(function () {
+      var alto = window.innerHeight;
+      linhas.forEach(function (el) {
+        var r = el.getBoundingClientRect();
+        if (r.bottom < -alto || r.top > alto * 2) return;
+        var progresso = pausado() ? 1 : limitar((alto * 0.8 - r.top) / Math.max(r.height, alto * 0.35), 0, 1);
+        el.style.setProperty("--progresso", progresso.toFixed(3));
+      });
+    });
+  }
+
+  /* ---------- Captura ampliada ---------- */
+  // Cada a.ampliavel aponta para a própria imagem (sem JS, abre o arquivo). Com JS, abre num <dialog>:
+  // fecha com Esc, com o botão ou com um clique fora da imagem, e o foco volta para a captura.
+  function iniciarAmpliar() {
+    var links = todos("a.ampliavel");
+    if (!links.length || typeof HTMLDialogElement === "undefined") return;
+    var ingles = (document.documentElement.lang || "").indexOf("en") === 0;
+    var dialogo = document.createElement("dialog");
+    dialogo.className = "ampliar";
+    dialogo.innerHTML = '<button class="fechar" type="button"></button><img alt="">';
+    var fechar = dialogo.querySelector(".fechar");
+    fechar.setAttribute("aria-label", ingles ? "Close" : "Fechar");
+    fechar.innerHTML = '<span aria-hidden="true">&times;</span>';
+    var img = dialogo.querySelector("img");
+    document.body.appendChild(dialogo);
+    var origem = null;
+
+    links.forEach(function (a) {
+      a.addEventListener("click", function (e) {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.button > 0) return; // nova aba continua funcionando
+        e.preventDefault();
+        var miniatura = a.querySelector("img");
+        img.src = a.getAttribute("href");
+        img.alt = miniatura ? miniatura.alt : "";
+        origem = a;
+        dialogo.showModal();
+        fechar.focus();
+      });
+    });
+    fechar.addEventListener("click", function () { dialogo.close(); });
+    dialogo.addEventListener("click", function (e) { if (e.target === dialogo) dialogo.close(); });
+    dialogo.addEventListener("close", function () {
+      if (origem) origem.focus();
+      origem = null;
+    });
+  }
+
   /* ---------- Faixa corrida ---------- */
   function iniciarFaixa() {
     todos(".faixa").forEach(function (faixa) {
@@ -487,7 +544,7 @@
   /* ---------- Brilho que segue o ponteiro nos cartões ---------- */
   function iniciarBrilho() {
     if (semMovimento || !window.matchMedia || !window.matchMedia("(hover: hover)").matches) return;
-    todos(".servico, .projeto").forEach(function (card) {
+    todos(".servico, .projeto, .bloco-servico").forEach(function (card) {
       card.addEventListener("pointermove", function (e) {
         var r = card.getBoundingClientRect();
         card.style.setProperty("--brilho-x", Math.round(e.clientX - r.left) + "px");
@@ -500,6 +557,8 @@
     iniciarLinks();
     iniciarAcende();
     iniciarLinhaTempo();
+    iniciarLinhas();
+    iniciarAmpliar();
     iniciarFaixa();
     iniciarPilula();
     iniciarWhatsappFixo();

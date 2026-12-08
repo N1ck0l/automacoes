@@ -36,7 +36,9 @@ Na página de clínicas:
 | Arquivo | O que é |
 |---|---|
 | `assets/site.css`, `assets/site.js` | Visual e animações de `/` e `/en/`, sem bibliotecas externas |
-| `assets/foto.webp` | Foto recortada do topo |
+| `assets/foto.webp`, `assets/retrato.webp` | Foto da seção "Sobre" e o retrato redondo do topo |
+| `assets/video/`, `assets/cenas/` | Cenas em vídeo (`<cena>.mp4` e `.webm`) e seus pôsteres, mais as imagens dos serviços |
+| `ferramentas/codificar.sh` | Corta, comprime e confere o peso de uma cena (`codificar.sh <entrada> <cena> [--duracao s] [--fusao s] [--largura px]`) |
 | `assets/projetos/` | Capturas dos projetos (`<projeto>-<n>.webp`), com nomes, logos e fotos de clientes desfocados |
 | `fonts/` | Inter, JetBrains Mono, Plus Jakarta Sans e Instrument Serif (itálico), hospedadas aqui |
 | `og-image.png`, `apple-touch-icon.png` | Prévia ao compartilhar e ícone da tela inicial |
@@ -50,6 +52,21 @@ faixa corrida, menu em pílula, linha do tempo e capturas que entram ao rolar.
 Animam só `transform` e `opacity` (o canvas é a exceção), param fora da tela e
 respeitam o "reduzir movimento" do sistema: nesse caso a página abre no estado
 final. Sem JavaScript, todo o conteúdo aparece.
+
+## Cenas em vídeo
+
+As cenas de `/` e `/en/` são ambientação feita por IA (imagens no Gemini, vídeo no
+Google Flow). Regras: telas em branco verde-menta, sem texto ou logotipo legível,
+sem rosto em foco, câmera parada e volta sem emenda. As telas dos sistemas são
+sempre capturas reais. O rodapé avisa isso em toda página que usa uma cena.
+
+O vídeo só é baixado perto da tela e só toca com metade dele visível. Com
+"reduzir movimento", economia de dados ou animações pausadas, fica o pôster.
+
+Orçamento de peso (conferido pelos testes e pelo `codificar.sh`): topo até
+1,5 MB, topo no celular até 800 KB, demais vídeos até 700 KB, todos os vídeos
+juntos até 12 MB, pôsteres até 90 KB e imagens até 180 KB. O material bruto
+fica em `midia-bruta/`, fora do Git.
 
 ## Nomes de clientes
 
