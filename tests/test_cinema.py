@@ -1,0 +1,160 @@
+"""Efeitos de cinema de / e /en/: tarjas no topo, cena do caso que cresce, granulação e títulos que sobem.
+Todos somem com "reduzir movimento" e com o botão de pausa (a granulação fica: é textura parada, não movimento)."""
+import unittest
+
+from tests.test_redesenho import PAGINAS
+from tests.test_site import PLAYWRIGHT_OK
+
+if PLAYWRIGHT_OK:
+    from playwright.sync_api import sync_playwright
+
+# altura visível da tarja de cima: altura do ::before vezes a escala vertical da transformação
+TARJA = """() => {
+    const e = getComputedStyle(document.querySelector('.hero-filme'), '::before');
+    if (e.content === 'none' || e.display === 'none') return 0;
+    const m = new DOMMatrix(e.transform === 'none' ? undefined : e.transform);
+    return parseFloat(e.height) * m.d;
+}"""
+SOBE = """(sel) => [...document.querySelectorAll(sel + ' .palavra-sobe')]
+    .map(p => new DOMMatrix(getComputedStyle(p).transform === 'none' ? undefined : getComputedStyle(p).transform).f)"""
+
+
+@unittest.skipUnless(PLAYWRIGHT_OK, "Playwright/Chromium indisponível")
+class TestCinema(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls._pw = sync_playwright().start()
+        cls.navegador = cls._pw.chromium.launch()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.navegador.close()
+        cls._pw.stop()
+
+    def _abrir(self, arquivo, largura=1440, altura=900, movimento="no-preference", pausado=False):
+        contexto = self.navegador.new_context(viewport={"width": largura, "height": altura}, reduced_motion=movimento)
+        self.addCleanup(contexto.close)
+        pagina = contexto.new_page()
+        if pausado:
+            pagina.add_init_script("localStorage.setItem('movimento', 'pausado')")
+        pagina.route("**/*", lambda r: r.continue_() if r.request.url.startswith("file:") else r.abort())
+        pagina.goto(arquivo.resolve().as_uri())
+        pagina.wait_for_load_state("load")
+        pagina.wait_for_timeout(200)
+        return pagina
+
+    def _rolar(self, pagina, y):
+        pagina.evaluate(f"window.scrollTo(0, {y})")
+        pagina.wait_for_timeout(400)
+
+    def _centro(self, pagina, seletor, onde="center"):
+        pagina.evaluate(f"document.querySelector('{seletor}').scrollIntoView({{behavior: 'instant', block: '{onde}'}})")
+        pagina.wait_for_timeout(400)
+
+    def test_tarjas_de_cinema_abrem_com_a_rolagem(self):
+        for arquivo in PAGINAS:
+            pagina = self._abrir(arquivo)
+            self.assertGreater(pagina.evaluate(TARJA), 20, arquivo.parent.name)
+            self._rolar(pagina, 400)
+            self.assertLess(pagina.evaluate(TARJA), 1, arquivo.parent.name)
+
+    def test_tarja_de_baixo_aparece_na_primeira_tela(self):
+        for largura, altura in ((1440, 900), (1920, 1080), (1280, 720)):
+            pagina = self._abrir(PAGINAS[0], largura, altura)
+            fundo = pagina.evaluate("""() => { const h = document.querySelector('.hero-filme');
+                const e = getComputedStyle(h, '::after'); return h.getBoundingClientRect().top + parseFloat(e.top) + parseFloat(e.height); }""")
+            self.assertLessEqual(fundo, altura + 1, f"{largura}x{altura}")
+            self.assertGreater(fundo, altura - 120, f"{largura}x{altura}")
+
+    def test_tarjas_nao_cobrem_o_texto_do_topo(self):
+        # as tarjas ficam entre a cena e o texto: o texto e o botão continuam por cima
+        pagina = self._abrir(PAGINAS[0])
+        z = pagina.evaluate("""() => [getComputedStyle(document.querySelector('.hero-filme'), '::before').zIndex,
+            getComputedStyle(document.querySelector('.hero-filme .hero-grade')).zIndex].map(Number)""")
+        self.assertLess(z[0], z[1])
+
+    def test_sem_tarjas_no_celular_sem_movimento_ou_pausado(self):
+        for opcoes in ({"largura": 390, "altura": 844}, {"movimento": "reduce"}, {"pausado": True}):
+            pagina = self._abrir(PAGINAS[0], **opcoes)
+            self.assertEqual(pagina.evaluate(TARJA), 0, opcoes)
+
+    def test_cena_do_caso_cresce_com_a_rolagem(self):
+        escala = "() => new DOMMatrix(getComputedStyle(document.querySelector('.caso-cena')).transform === 'none' ? undefined : getComputedStyle(document.querySelector('.caso-cena')).transform).a * (parseFloat(getComputedStyle(document.querySelector('.caso-cena')).scale) || 1)"
+        for arquivo in PAGINAS:
+            pagina = self._abrir(arquivo)
+            self._centro(pagina, ".caso-cena", "start")
+            pagina.evaluate("window.scrollBy(0, -window.innerHeight * 0.85)")
+            pagina.wait_for_timeout(400)
+            self.assertLess(pagina.evaluate(escala), 0.92, arquivo.parent.name)
+            self._centro(pagina, ".caso-cena")
+            self.assertAlmostEqual(pagina.evaluate(escala), 1, delta=0.01, msg=arquivo.parent.name)
+
+    def test_texto_do_caso_entra_depois_da_cena(self):
+        opacidade = "() => parseFloat(getComputedStyle(document.querySelector('.caso-texto')).opacity)"
+        for arquivo in PAGINAS:
+            pagina = self._abrir(arquivo)
+            self._centro(pagina, ".caso-texto", "start")
+            pagina.evaluate("window.scrollBy(0, -window.innerHeight * 0.95)")
+            pagina.wait_for_timeout(400)
+            self.assertLess(pagina.evaluate(opacidade), 0.5, arquivo.parent.name)
+            self._centro(pagina, ".caso-texto")
+            self.assertEqual(pagina.evaluate(opacidade), 1, arquivo.parent.name)
+
+    def test_paginas_de_setor_sem_efeito_de_cinema(self):
+        # /en/clinics/ usa os mesmos cartões de caso: o texto deles não pode ganhar a entrada ligada à rolagem
+        pagina = self._abrir(PAGINAS[0].parent / "en/clinics/index.html")
+        self.assertEqual(pagina.evaluate("getComputedStyle(document.querySelector('.caso-texto')).animationName"), "none")
+
+    def test_cena_do_caso_parada_sem_movimento_ou_pausado(self):
+        for opcoes in ({"movimento": "reduce"}, {"pausado": True}):
+            pagina = self._abrir(PAGINAS[0], **opcoes)
+            self._centro(pagina, ".caso-cena", "end")
+            for seletor in (".caso-cena", ".caso-texto"):
+                self.assertEqual(pagina.evaluate(f"getComputedStyle(document.querySelector('{seletor}')).animationName"), "none", opcoes)
+
+    def test_granulacao_leve_sobre_toda_cena(self):
+        for arquivo in PAGINAS:
+            pagina = self._abrir(arquivo)
+            graos = pagina.evaluate("""() => [...document.querySelectorAll('.cena')].map(c => {
+                const e = getComputedStyle(c, '::after');
+                return [e.backgroundImage.includes('feTurbulence'), e.pointerEvents, parseFloat(e.opacity), Number(e.zIndex)];
+            })""")
+            self.assertTrue(graos, arquivo.parent.name)
+            for tem, eventos, opacidade, z in graos:
+                self.assertTrue(tem, arquivo.parent.name)
+                self.assertEqual(eventos, "none")
+                self.assertGreater(opacidade, 0)
+                self.assertLessEqual(opacidade, 0.12)
+                self.assertGreater(z, 1)  # por cima do vídeo (z-index 1)
+
+    def test_titulos_sobem_de_tras_da_mascara(self):
+        for arquivo in PAGINAS:
+            pagina = self._abrir(arquivo)
+            antes = pagina.evaluate(SOBE, "#t-contato")
+            self.assertTrue(antes, arquivo.parent.name)
+            self.assertTrue(all(f > 0 for f in antes), arquivo.parent.name)
+            self._centro(pagina, "#t-contato")
+            pagina.wait_for_timeout(1600)
+            self.assertTrue(all(abs(f) < 0.5 for f in pagina.evaluate(SOBE, "#t-contato")), arquivo.parent.name)
+
+    def test_no_fim_da_pagina_todo_titulo_visivel_subiu(self):
+        # numa tela baixa, o último título pode nunca chegar aos 90% de cima: no fim da página ele sobe mesmo assim
+        for arquivo in PAGINAS:
+            pagina = self._abrir(arquivo, 1440, 420)
+            self._rolar(pagina, 10 ** 6)
+            pagina.wait_for_timeout(1600)
+            presos = pagina.evaluate("""() => [...document.querySelectorAll('.acende')]
+                .filter(t => { const r = t.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0 && !t.classList.contains('subiu'); })
+                .map(t => t.id)""")
+            self.assertEqual(presos, [], arquivo.parent.name)
+
+    def test_titulos_parados_sem_movimento_ou_pausado(self):
+        for opcoes in ({"movimento": "reduce"}, {"pausado": True}):
+            pagina = self._abrir(PAGINAS[0], **opcoes)
+            deslocamentos = pagina.evaluate(SOBE, "#t-contato")
+            self.assertTrue(deslocamentos, opcoes)
+            self.assertTrue(all(f == 0 for f in deslocamentos), opcoes)
+
+
+if __name__ == "__main__":
+    unittest.main()

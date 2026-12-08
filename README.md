@@ -49,6 +49,10 @@ Na página de clínicas:
 
 Fundo de código, palavra que troca no título, títulos que acendem com a rolagem,
 faixa corrida, menu em pílula, linha do tempo e capturas que entram ao rolar.
+Em `/` e `/en/` há ainda efeitos de cinema: tarjas pretas no topo que abrem com a
+rolagem (só em telas largas), a cena do projeto principal que cresce até as bordas
+do cartão, títulos que sobem de trás de uma máscara e uma granulação leve e parada
+sobre as cenas.
 Animam só `transform` e `opacity` (o canvas é a exceção), param fora da tela e
 respeitam o "reduzir movimento" do sistema: nesse caso a página abre no estado
 final. Sem JavaScript, todo o conteúdo aparece.

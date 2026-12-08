@@ -104,7 +104,12 @@
         var s = document.createElement("span");
         s.className = "palavra";
         s.setAttribute("aria-hidden", "true");
-        s.textContent = p;
+        // a palavra de dentro é a que sobe de trás da máscara (só em / e /en/, pelo CSS), uma depois da outra
+        var sobe = document.createElement("span");
+        sobe.className = "palavra-sobe";
+        sobe.style.setProperty("--i", i);
+        sobe.textContent = p;
+        s.appendChild(sobe);
         t.appendChild(s);
         if (i < texto.length - 1) t.appendChild(document.createTextNode(" "));
       });
@@ -119,6 +124,7 @@
       var noFim = window.scrollY + alto >= document.documentElement.scrollHeight - 4;
       titulos.forEach(function (t) {
         var r = t.getBoundingClientRect();
+        if (r.top < alto * 0.9) t.classList.add("subiu"); // sobe uma vez e fica
         if (r.bottom < -alto || r.top > alto * 2) return;
         var progresso = limitar((alto * 0.9 - r.top) / (alto * 0.45), 0, 1);
         if (noFim && r.top < alto) progresso = 1;

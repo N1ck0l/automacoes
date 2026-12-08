@@ -234,7 +234,7 @@ a { color: inherit; }
 /* ---------- Paralaxe ligada à rolagem (só onde o navegador suporta) ---------- */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    .js:not(.sem-movimento) .moldura, .js:not(.sem-movimento) .cena:not(.hero-cena):not(.contato-cena) {
+    .js:not(.sem-movimento) .moldura, .js:not(.sem-movimento) .cena:not(.hero-cena):not(.contato-cena):not(.caso-cena) {
       animation: paralaxe linear both; animation-timeline: view(); animation-range: cover;
     }
     .js:not(.sem-movimento) .moldura-segunda { animation-name: paralaxe-forte; }
@@ -667,6 +667,45 @@ p { margin: 0; }
 }
 .etapas[data-linha]::after { background: var(--menta); transform: scaleY(var(--progresso)); transform-origin: top; }
 .etapas[data-linha] .etapa { position: relative; z-index: 1; background: rgba(18, 41, 31, .92); }
+
+/* ---------- Cinema (só / e /en/): granulação, tarjas no topo, cena do caso que cresce, títulos que sobem ----------
+   Tudo o que se move some com "reduzir movimento" e com o botão de pausa. A granulação fica: é textura parada. */
+.cena::after {
+  content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  opacity: .08; mix-blend-mode: overlay;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+/* Tarjas pretas de cinema no topo: abrem nos primeiros 320 px de rolagem. Ficam entre a cena e o texto. */
+@supports (animation-timeline: scroll()) {
+  @media (min-width: 901px) and (prefers-reduced-motion: no-preference) {
+    .js:not(.sem-movimento) .hero-filme::before, .js:not(.sem-movimento) .hero-filme::after {
+      content: ""; position: absolute; left: 0; right: 0; z-index: 1; height: min(9vh, 84px); background: #050b08; pointer-events: none;
+      animation: tarja-abre linear both; animation-timeline: scroll(root); animation-range: 0 320px;
+    }
+    .js:not(.sem-movimento) .hero-filme::before { top: 0; transform-origin: 50% 0; }
+    /* a de baixo fica no fim da primeira tela, mesmo quando o topo é mais alto que ela */
+    .js:not(.sem-movimento) .hero-filme::after { top: calc(min(100svh, 100%) - min(9vh, 84px)); transform-origin: 50% 100%; }
+  }
+}
+@keyframes tarja-abre { from { transform: scaleY(1); } to { transform: scaleY(0); } }
+/* A cena do caso cresce até encostar nas bordas do cartão; o texto entra depois dela */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .js:not(.sem-movimento) .caso-cena { transform-origin: 50% 100%; animation: cena-cresce linear both; animation-timeline: view(); animation-range: entry 0% cover 45%; }
+    .js:not(.sem-movimento) .pagina-cenas .caso-texto, .js:not(.sem-movimento) .pagina-cenas .caso-visual { animation: texto-entra linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
+  }
+}
+@keyframes cena-cresce { from { scale: .84; } to { scale: 1; } }
+@keyframes texto-entra { from { opacity: 0; translate: 0 32px; } to { opacity: 1; translate: 0 0; } }
+/* Títulos que sobem de trás de uma máscara, palavra por palavra, como letreiro de abertura */
+.pagina-cenas .acende .palavra, .pagina-cenas .acende .palavra-sobe { display: inline-block; }
+@media (prefers-reduced-motion: no-preference) {
+  .js:not(.sem-movimento) .pagina-cenas .acende .palavra { clip-path: inset(-.3em -.15em -.2em -.15em); }
+  .js:not(.sem-movimento) .pagina-cenas .acende .palavra-sobe {
+    transform: translateY(125%); transition: transform .9s var(--suave-saida); transition-delay: calc(var(--i, 0) * 55ms);
+  }
+  .js:not(.sem-movimento) .pagina-cenas .acende.subiu .palavra-sobe { transform: none; }
+}
 
 /* Vitrines: cena do tipo de negócio, captura grande por cima e a segunda em miniatura */
 .vitrines-cena .vitrine-midia { padding: 0 0 7%; }
