@@ -112,10 +112,10 @@ def quadrilatero(v):
         a, c, d = np.roll(v, 1, axis=0), np.roll(v, -1, axis=0), np.roll(v, -2, axis=0)
         d1, d2, e = v - a, c - d, c - v
         det = cruz(d1, d2)
-        with np.errstate(divide="ignore", invalid="ignore"):
+        with np.errstate(divide="ignore", invalid="ignore"):  # lados paralelos não se cruzam: custo infinito
             t, u = cruz(e, d2) / det, cruz(e, d1) / det
-        cruzamento = v + t[:, None] * d1
-        custo = np.where((np.abs(det) > 1e-9) & (t > 0) & (u > 0), np.abs(cruz(cruzamento - v, e)), np.inf)
+            cruzamento = v + t[:, None] * d1
+            custo = np.where((np.abs(det) > 1e-9) & (t > 0) & (u > 0), np.abs(cruz(cruzamento - v, e)), np.inf)
         i = int(custo.argmin())
         if not np.isfinite(custo[i]):
             return None
@@ -271,6 +271,7 @@ class Gravacao:
         return self.quadro
 
     def fechar(self):
+        self.leitor.kill()  # a cena pode acabar antes da gravação: encerra o leitor sem ele reclamar do cano fechado
         self.leitor.stdout.close()
         self.leitor.wait()
 

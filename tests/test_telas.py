@@ -39,6 +39,7 @@ class TestTelas(unittest.TestCase):
         r = subprocess.run([sys.executable, str(TELAS), str(self.quadro), str(saida), *argumentos],
                            capture_output=True, text=True, timeout=120)
         self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stderr, "", "a ferramenta soltou avisos")
         return np.asarray(Image.open(saida).convert("RGB")).astype(int)
 
     def test_captura_entra_no_lugar_da_tela(self):

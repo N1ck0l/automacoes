@@ -78,6 +78,18 @@ class TestCinema(unittest.TestCase):
             pagina = self._abrir(PAGINAS[0], **opcoes)
             self.assertEqual(pagina.evaluate(TARJA), 0, opcoes)
 
+    def test_tela_do_caixa_fica_a_vista_no_topo(self):
+        # a tela do caixa está à direita na cena: no celular o recorte vem para cima dela; no computador a cena vai
+        # para a direita, longe do texto. Pôster e vídeo têm o mesmo enquadramento, para nada pular quando o vídeo entra.
+        posicao = """() => ['.cena-poster', 'video'].map(s => getComputedStyle(document.querySelector('.hero-cena ' + s)).objectPosition)"""
+        for arquivo in PAGINAS:
+            celular = self._abrir(arquivo, 390, 844).evaluate(posicao)
+            self.assertEqual(celular[0], celular[1], arquivo.parent.name)
+            self.assertGreater(float(celular[0].split("%")[0]), 55, arquivo.parent.name)
+            computador = self._abrir(arquivo).evaluate(posicao)
+            self.assertEqual(computador[0], computador[1], arquivo.parent.name)
+            self.assertLess(float(computador[0].split("%")[0]), 50, arquivo.parent.name)
+
     def test_cena_do_caso_cresce_com_a_rolagem(self):
         escala = "() => new DOMMatrix(getComputedStyle(document.querySelector('.caso-cena')).transform === 'none' ? undefined : getComputedStyle(document.querySelector('.caso-cena')).transform).a * (parseFloat(getComputedStyle(document.querySelector('.caso-cena')).scale) || 1)"
         for arquivo in PAGINAS:
