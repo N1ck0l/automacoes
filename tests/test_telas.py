@@ -71,6 +71,44 @@ class TestTelas(unittest.TestCase):
         px = self._rodar("--tela", "150,80,480,290", str(self.captura))[140:220, 240:380]
         self.assertLess(px.std(), 12, "a captura encolhida ficou serrilhada")
 
+    def test_tela_inclinada_com_reflexo_menta_solto_fica_toda_coberta(self):
+        # notebook visto de lado: tela em paralelogramo, e teclas refletindo o menta logo abaixo (não são tela)
+        tela = [(260, 100), (470, 120), (440, 270), (215, 235)]
+        quadro = Image.new("RGB", QUADRO, FUNDO)
+        desenho = ImageDraw.Draw(quadro)
+        desenho.polygon(tela, fill=MENTA)
+        for x in (225, 245, 265):
+            desenho.rectangle((x, 282, x + 9, 288), fill=MENTA)
+        quadro.save(self.quadro)
+        px = self._rodar("--tela", "180,80,500,300", str(self.captura))
+        dentro = Image.new("L", QUADRO, 0)
+        ImageDraw.Draw(dentro).polygon(tela, fill=255)
+        dentro = np.asarray(dentro) > 0
+        r, g = px[..., 0], px[..., 1]
+        sobra = ((g - r > 20) & (g > 150) & dentro).sum()
+        self.assertLess(sobra, 15, f"{sobra} pixels menta sobrando na tela")
+        self.assertEqual(tuple(px[285, 230]), MENTA)  # o reflexo na tecla fica como estava
+
+    def test_captura_segue_a_perspectiva_da_tela_inclinada(self):
+        # os quatro cantos da captura caem nos quatro cantos da tela, mesmo com um reflexo menta solto por perto
+        tela = [(260, 100), (470, 120), (440, 270), (215, 235)]
+        quadro = Image.new("RGB", QUADRO, FUNDO)
+        desenho = ImageDraw.Draw(quadro)
+        desenho.polygon(tela, fill=MENTA)
+        desenho.rectangle((245, 282, 254, 288), fill=MENTA)
+        quadro.save(self.quadro)
+        cores = [(220, 30, 30), (30, 30, 220), (220, 200, 30), (200, 30, 200)]  # um quarto da captura para cada canto
+        captura = Image.new("RGB", (320, 200))
+        d = ImageDraw.Draw(captura)
+        for (x, y), cor in zip(((0, 0), (160, 0), (160, 100), (0, 100)), cores):
+            d.rectangle((x, y, x + 160, y + 100), fill=cor)
+        captura.save(self.captura)
+        px = self._rodar("--tela", "180,80,500,300", str(self.captura))
+        centro = np.mean(tela, axis=0)
+        for canto, cor in zip(tela, cores):
+            x, y = (np.array(canto) * 0.8 + centro * 0.2).round().astype(int)  # um pouco para dentro do canto
+            self.assertTrue(np.all(np.abs(px[y, x] - np.array(cor) * 0.86) < 40), (canto, px[y, x], cor))
+
     def test_fora_da_tela_nada_muda(self):
         px = self._rodar("--tela", "150,80,480,290", str(self.captura))
         for y, x in ((20, 20), (330, 600), (175, 100)):
@@ -134,6 +172,34 @@ class TestTelas(unittest.TestCase):
         px = np.frombuffer(bruto, np.uint8).reshape(QUADRO[1], QUADRO[0], 3).astype(int)
         r_, g, b = px[..., 0], px[..., 1], px[..., 2]
         self.assertLess(((g - r_ > 40) & (g > 170)).sum(), 60)
+
+    @unittest.skipUnless(shutil.which("ffmpeg"), "ffmpeg indisponível")
+    def test_tela_parada_no_video_nao_treme(self):
+        # câmera parada: algo passa na frente de um canto por alguns quadros, e a captura não pode sair do lugar
+        quadros = self.pasta / "p%02d.png"
+        for i in range(24):
+            q = Image.new("RGB", QUADRO, FUNDO)
+            d = ImageDraw.Draw(q)
+            d.polygon(TELA, fill=MENTA)
+            if 8 <= i < 13:
+                d.ellipse((170, 70, 250, 150), fill=PELE)  # cobre o canto de cima à esquerda
+            q.save(str(quadros) % i)
+        video = self.pasta / "parada.mp4"
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-framerate", "24", "-i", str(quadros), "-c:v", "libx264",
+                        "-crf", "1", "-pix_fmt", "yuv444p", str(video)], check=True)
+        metades = Image.new("RGB", (320, 200), (30, 30, 220))
+        ImageDraw.Draw(metades).rectangle((160, 0, 320, 200), fill=(220, 30, 30))  # azul à esquerda, vermelho à direita
+        metades.save(self.captura)
+        saida = self.pasta / "saida.mp4"
+        r = subprocess.run([sys.executable, str(TELAS), str(video), str(saida), "--tela", "150,60,480,290", str(self.captura)],
+                           capture_output=True, text=True, timeout=120)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        bruto = subprocess.run(["ffmpeg", "-v", "error", "-i", str(saida), "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+                               capture_output=True, check=True).stdout
+        px = np.frombuffer(bruto, np.uint8).reshape(-1, QUADRO[1], QUADRO[0], 3).astype(int)
+        linha = px[:, 215, 240:400]  # uma linha na parte de baixo da tela, longe do canto coberto
+        divisa = [float(np.interp(0, (l[:, 0] - l[:, 2]), np.arange(240, 400))) for l in linha]  # onde o azul vira vermelho
+        self.assertLess(max(divisa) - min(divisa), 0.75, [round(v, 1) for v in divisa])
 
     def test_recusa_caixa_sem_tela_menta(self):
         r = subprocess.run([sys.executable, str(TELAS), str(self.quadro), str(self.pasta / "s.png"),

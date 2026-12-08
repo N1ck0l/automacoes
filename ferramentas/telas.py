@@ -5,8 +5,8 @@ uso: telas.py <entrada> <saida> --tela X0,Y0,X1,Y1 <captura[@desfoque]|apagada> 
 
 A caixa X0,Y0,X1,Y1 (em pixels da entrada) diz onde procurar a tela. Dentro dela, o que é verde-menta
 claro é tela; os quatro cantos dessa área viram os cantos da captura, em perspectiva. O que está na frente
-da tela (um dedo, um reflexo branco) não é menta e fica como está. No vídeo, os cantos de cada quadro
-passam por uma mediana móvel, para a captura não tremer.
+da tela (um dedo, um reflexo branco) não é menta e fica como está. No vídeo de câmera parada, os cantos são
+os mesmos do começo ao fim; se a tela se move (celular na mão), passam por uma mediana móvel, para não tremer.
 
 Com oito números (X1,Y1,...,X4,Y4, do canto de cima à esquerda, no sentido do relógio), os cantos são
 esses e a troca vale para tudo dentro deles, menta ou não: serve para um quadro de parede.
@@ -25,6 +25,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 JANELA = 3  # quadros da mediana móvel dos cantos: tira o tremor de um quadro sem atrasar um celular que se move
+PARADA = 1.5  # px: se os cantos variam menos que isso na maior parte do vídeo, a câmera está parada
 
 
 def erro(mensagem, codigo=2):
@@ -42,65 +43,99 @@ def chave_menta(px):
 
 
 def cantos(chave, caixa):
-    """Cantos (sup. esq., sup. dir., inf. dir., inf. esq.) da área menta dentro da caixa, ou None."""
+    """Cantos (sup. esq., sup. dir., inf. dir., inf. esq.) da tela menta dentro da caixa, ou None."""
     if len(caixa) == 8:
         return np.array(caixa, float).reshape(4, 2)
     x0, y0, x1, y1 = caixa
-    ys, xs = np.nonzero(chave[y0:y1, x0:x1] > 0.5)
-    if len(xs) < 50:
+    area = chave[y0:y1, x0:x1] > 0.5
+    if area.sum() < 50:
         return None
-    xs, ys = xs + x0, ys + y0
-    soma, dif = xs + ys, xs - ys
-    quad = np.array([(xs[i], ys[i]) for i in (soma.argmin(), dif.argmax(), soma.argmax(), dif.argmin())], float)
-    return refinar(quad, chave[y0:y1, x0:x1] > 0.5, (x0, y0))
+    tela = mancha_maior(area)
+    if tela.sum() < 50:
+        return None
+    quad = quadrilatero(casco(tela))
+    return None if quad is None else quad + (x0, y0)
 
 
-def refinar(quad, area, origem):
-    """Os pontos extremos caem dentro dos cantos quando a tela tem canto redondo (celular). Aqui cada lado vira
-    uma reta ajustada à borda da área menta, longe dos cantos, e os cantos passam a ser os cruzamentos das retas."""
-    dentro = area.copy()
-    dentro[1:-1, 1:-1] = area[1:-1, 1:-1] & area[:-2, 1:-1] & area[2:, 1:-1] & area[1:-1, :-2] & area[1:-1, 2:]
-    ys, xs = np.nonzero(area & ~dentro)
-    borda = np.stack([xs + origem[0], ys + origem[1]], axis=1).astype(float)
-    retas = []
-    for i in range(4):
-        a, b = quad[i], quad[(i + 1) % 4]
-        lado = b - a
-        comprimento = np.hypot(*lado)
-        if comprimento < 8:
-            return quad
-        direcao = lado / comprimento
-        normal = np.array([-direcao[1], direcao[0]])
-        rel = borda - a
-        t = rel @ direcao / comprimento
-        d = rel @ normal
-        perto = (t > 0.2) & (t < 0.8) & (np.abs(d) < 0.08 * comprimento)
-        # fica só a parte mais de fora da borda: o entalhe da câmera de um celular entra para dentro da tela
-        fora = np.sign((quad.mean(axis=0) - a) @ normal) * -1
-        if perto.sum() >= 6:
-            externo = d[perto] * fora
-            perto &= (d * fora) >= np.percentile(externo, 90) - 2
-        pontos = borda[perto]
-        if len(pontos) < 6:
-            return quad
-        centro = pontos.mean(axis=0)
-        _, _, v = np.linalg.svd(pontos - centro)
-        # poucos pontos de um lado só do entalhe dão uma direção torta: aí vale a direção do lado original
-        ajustada = v[0] if abs(v[0] @ direcao) > np.cos(np.radians(8)) else direcao
-        retas.append((centro, ajustada))
-    novos = []
-    for i in range(4):
-        (p1, d1), (p2, d2) = retas[i - 1], retas[i]
-        m = np.array([d1, -d2]).T
-        if abs(np.linalg.det(m)) < 1e-6:
-            return quad
-        t = np.linalg.solve(m, p2 - p1)
-        novos.append(p1 + t[0] * d1)
-    novos = np.array(novos)
-    # canto por canto: só vale o novo se ficou perto do antigo (algo cobrindo a borda engana o ajuste)
-    longe = np.hypot(*(novos - quad).T) > 0.15 * np.hypot(*(quad[2] - quad[0]))
-    novos[longe] = quad[longe]
-    return novos
+def mancha_maior(area):
+    """Só a maior mancha menta da caixa (a tela). Tecla ou parede refletindo o verde é mancha solta e fica de fora."""
+    limpa = Image.fromarray(area.astype(np.uint8) * 255).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MaxFilter(3))
+    passo = max(1, max(area.shape) // 200)  # a busca é numa cópia pequena: rápida, e o resultado volta ao tamanho cheio
+    pequena = limpa.resize((max(1, area.shape[1] // passo), max(1, area.shape[0] // passo)), Image.BOX).point(lambda v: 255 if v > 127 else 0)
+    cheia = np.asarray(pequena) > 0
+    if not cheia.any():
+        return np.zeros_like(area)
+    # semente no miolo da maior mancha: o ponto mais claro da cópia bem desfocada
+    borrada = np.asarray(pequena.filter(ImageFilter.GaussianBlur(max(2, min(pequena.size) // 10))), float) * cheia
+    y, x = np.unravel_index(borrada.argmax(), borrada.shape)
+    ImageDraw.floodfill(pequena, (int(x), int(y)), 128)
+    mancha = Image.fromarray(((np.asarray(pequena) == 128) * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(3))
+    mancha = mancha.resize((area.shape[1], area.shape[0]), Image.NEAREST)
+    if passo > 1:
+        mancha = mancha.filter(ImageFilter.MaxFilter(2 * passo + 1))
+    return (np.asarray(mancha) > 0) & (np.asarray(limpa) > 0)
+
+
+def casco(tela):
+    """Casco convexo da mancha (no sentido do relógio, na imagem). O entalhe da câmera e um reflexo no meio da tela
+    são reentrâncias: o casco passa por cima."""
+    linhas = np.nonzero(tela.any(axis=1))[0]
+    colunas = np.nonzero(tela.any(axis=0))[0]
+    pontos = np.concatenate([
+        np.stack([tela[linhas].argmax(axis=1), linhas], axis=1),
+        np.stack([tela.shape[1] - 1 - tela[linhas, ::-1].argmax(axis=1), linhas], axis=1),
+        np.stack([colunas, tela[:, colunas].argmax(axis=0)], axis=1),
+        np.stack([colunas, tela.shape[0] - 1 - tela[::-1, colunas].argmax(axis=0)], axis=1)])
+    pontos = np.unique(pontos, axis=0).tolist()  # já sai em ordem de x, depois y
+
+    def meia_volta(lista):
+        saida = []
+        for p in lista:
+            while len(saida) >= 2 and ((saida[-1][0] - saida[-2][0]) * (p[1] - saida[-2][1])
+                                       - (saida[-1][1] - saida[-2][1]) * (p[0] - saida[-2][0])) <= 0:
+                saida.pop()
+            saida.append(p)
+        return saida[:-1]
+
+    return np.array(meia_volta(pontos) + meia_volta(pontos[::-1]), float)
+
+
+def quadrilatero(v):
+    """O menor quadrilátero que contém o casco: some um lado por vez, o que custa menos área ao prolongar os dois
+    vizinhos até se cruzarem. Canto redondo e canto coberto por um dedo viram o canto reto que a tela tem."""
+    def cruz(a, b):
+        return a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]
+
+    while len(v) > 4:
+        a, c, d = np.roll(v, 1, axis=0), np.roll(v, -1, axis=0), np.roll(v, -2, axis=0)
+        d1, d2, e = v - a, c - d, c - v
+        det = cruz(d1, d2)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            t, u = cruz(e, d2) / det, cruz(e, d1) / det
+        cruzamento = v + t[:, None] * d1
+        custo = np.where((np.abs(det) > 1e-9) & (t > 0) & (u > 0), np.abs(cruz(cruzamento - v, e)), np.inf)
+        i = int(custo.argmin())
+        if not np.isfinite(custo[i]):
+            return None
+        v[i] = cruzamento[i]
+        v = np.delete(v, (i + 1) % len(v), axis=0)
+    if len(v) < 4:
+        return None
+    # ordem: canto de cima à esquerda primeiro, depois no sentido do relógio
+    if cruz(v[1:2] - v[0:1], v[2:3] - v[1:2])[0] < 0:
+        v = v[::-1]
+    return np.roll(v, -int(v.sum(axis=1).argmin()), axis=0)
+
+
+def firmar(cantos_por_quadro):
+    """Cantos de cada quadro, sem tremor. Câmera parada (quase todo quadro concorda, a menos de PARADA px): valem os
+    mesmos cantos no vídeo inteiro, a mediana de todos, e o quadro em que algo cobriu um canto não entorta a captura.
+    Tela que se move (celular na mão): mediana móvel curta, que acompanha o movimento."""
+    mediana = np.median(cantos_por_quadro, axis=0)
+    if np.median(np.abs(cantos_por_quadro - mediana), axis=0).max() < PARADA:
+        return np.repeat(mediana[None], len(cantos_por_quadro), axis=0)
+    meia = JANELA // 2
+    return np.array([np.median(cantos_por_quadro[max(0, i - meia):i + meia + 1], axis=0) for i in range(len(cantos_por_quadro))])
 
 
 def coeficientes(destino, origem):
@@ -213,8 +248,7 @@ def main():
         if not validos:
             erro("não achei tela verde-menta numa das caixas", 3)
         cheios = np.array([lista[min(validos, key=lambda j: abs(j - i))] for i in range(len(lista))])
-        meia = JANELA // 2
-        suaves.append(np.array([np.median(cheios[max(0, i - meia):i + meia + 1], axis=0) for i in range(len(cheios))]))
+        suaves.append(firmar(cheios))
     codificador = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}",
                                     "-r", fps, "-i", "-", "-an", "-c:v", "libx264", "-preset", "medium", "-crf", "12",
                                     "-pix_fmt", "yuv420p", str(saida)], stdin=subprocess.PIPE)
