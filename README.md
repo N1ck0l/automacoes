@@ -70,8 +70,11 @@ captura que sirva fica com a tela apagada. Tela pequena na cena recebe um recort
 (`midia-bruta/telas/caixa-*-perto.png`), não a tela inteira encolhida: letra miúda vira rabisco. A captura
 ganha o brilho que a tela tinha na cena e um reflexo leve. Onde a tela muda durante o vídeo, entra uma gravação
 (`midia-bruta/telas/*-tela.mp4`): na triagem, a simulação de `/clinicas/` rodando (a conversa no celular e, no monitor,
-a ficha da recepção sendo preenchida no mesmo passo); no caixa e no Raio X ENEM, a passagem entre duas telas reais do
-sistema. A captura tem de ter a proporção da tela da cena (o `telas.py` estica para caber), então é recortada antes.
+a ficha da recepção sendo preenchida no mesmo passo); nas outras, o próprio sistema em uso numa cópia com banco de teste
+e dados de exemplo: o caixa abre uma mesa, lança itens e fecha uma conta com troco; o totem emite uma senha; o painel das
+placas abre o QR e os toques de uma placa; o site da psicóloga é rolado; no Raio X ENEM, uma questão é respondida. Nome,
+logo e foto de cliente continuam desfocados, e o cursor é desenhado na gravação, porque a foto do navegador não o mostra.
+A captura tem de ter a proporção da tela da cena (o `telas.py` estica para caber), então é recortada antes.
 Na cena das placas, o QR do cartão é um QR de verdade, que abre este site: a IA desenha um que não abre nada e muda de um
 quadro para outro, e ele é coberto quadro a quadro antes de a tela entrar. Depois, o vídeo passa pelo `codificar.sh`. O rodapé avisa isso em toda página que usa uma cena.
 
