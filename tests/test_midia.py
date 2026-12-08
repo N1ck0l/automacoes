@@ -5,7 +5,9 @@ Os testes no navegador usam a fixture de animações, que tem duas cenas distant
 
 import os
 import re
+import shutil
 import subprocess
+import tempfile
 import unittest
 from html.parser import HTMLParser
 from pathlib import Path
@@ -139,6 +141,61 @@ class TestCodificar(unittest.TestCase):
         r = self._rodar("entrada.mp4", "topo", FFMPEG="ffmpeg-que-nao-existe")
         self.assertEqual(r.returncode, 3)
         self.assertIn("apt install ffmpeg", r.stderr)
+
+    def test_opcao_sem_valor_mostra_o_uso(self):
+        r = self._rodar("entrada.mp4", "topo", "--inicio", FFMPEG="true")
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("uso:", r.stderr)
+
+
+@unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "ffmpeg indisponível")
+class TestCodificarDePontaAPonta(unittest.TestCase):
+    """Roda o codificar.sh de verdade num clipe sintético, gravando numa pasta temporária."""
+
+    def setUp(self):
+        self.pasta = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.pasta)
+
+    def _clipe(self, nome, fonte, segundos=6):
+        saida = self.pasta / nome
+        subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+                        "-f", "lavfi", "-i", fonte,
+                        "-f", "lavfi", "-i", f"sine=frequency=440:duration={segundos}",
+                        "-t", str(segundos), "-c:v", "libx264", "-preset", "ultrafast", "-c:a", "aac", str(saida)], check=True)
+        return saida
+
+    def _sonda(self, arquivo):
+        r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,width,r_frame_rate:format=duration",
+                            "-of", "default=nw=1", str(arquivo)], capture_output=True, text=True, check=True)
+        return r.stdout
+
+    def _rodar(self, *argumentos):
+        return subprocess.run(["bash", str(CODIFICAR), *argumentos], capture_output=True, text=True,
+                              env={**os.environ, "DESTINO": str(self.pasta)}, timeout=300)
+
+    def test_gera_mp4_webm_e_poster_sem_audio(self):
+        entrada = self._clipe("bruto.mp4", "testsrc2=s=1280x720:r=30")
+        r = self._rodar(str(entrada), "restaurante", "--duracao", "4", "--fusao", "1", "--largura", "640")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        mp4, webm = self.pasta / "assets/video/restaurante.mp4", self.pasta / "assets/video/restaurante.webm"
+        poster = self.pasta / "assets/cenas/restaurante-poster.webp"
+        for arquivo in (mp4, webm, poster):
+            self.assertTrue(arquivo.is_file(), arquivo.name)
+        for arquivo in (mp4, webm):
+            sonda = self._sonda(arquivo)
+            self.assertNotIn("codec_type=audio", sonda, arquivo.name)
+            self.assertIn("width=640", sonda, arquivo.name)
+            self.assertIn("r_frame_rate=24/1", sonda, arquivo.name)
+            duracao = float(re.search(r"duration=([\d.]+)", sonda).group(1))
+            self.assertAlmostEqual(duracao, 3.0, delta=0.15, msg=arquivo.name)  # 4 s menos 1 s de fusão
+        self.assertIn("width=640", self._sonda(poster))
+        self.assertIn(b"WEBP", poster.read_bytes()[:16])
+
+    def test_recusa_o_que_passa_do_orcamento(self):
+        entrada = self._clipe("ruido.mp4", "nullsrc=s=1280x720:r=24,geq=random(1)*255:128:128")
+        r = self._rodar(str(entrada), "estrelas", "--duracao", "5")
+        self.assertEqual(r.returncode, 4, r.stdout + r.stderr)
+        self.assertIn("orçamento", r.stderr)
 
 
 @unittest.skipUnless(PLAYWRIGHT_OK, "Playwright/Chromium indisponível")

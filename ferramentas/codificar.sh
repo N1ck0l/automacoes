@@ -30,13 +30,15 @@ DURACAO=""
 LARGURA=1280
 FUSAO=""
 while [ $# -gt 0 ]; do
+  [ $# -ge 2 ] || uso  # toda opção leva um valor
   case $1 in
-    --inicio) INICIO=${2:?}; shift 2 ;;
-    --duracao) DURACAO=${2:?}; shift 2 ;;
-    --largura) LARGURA=${2:?}; shift 2 ;;
-    --fusao) FUSAO=${2:?}; shift 2 ;;
+    --inicio) INICIO=$2 ;;
+    --duracao) DURACAO=$2 ;;
+    --largura) LARGURA=$2 ;;
+    --fusao) FUSAO=$2 ;;
     *) uso ;;
   esac
+  shift 2
 done
 
 [[ $SLUG =~ ^[a-z-]+$ ]] || erro "o slug deve ter só letras minúsculas e hífen (ex.: restaurante, topo-celular): $SLUG"
@@ -75,7 +77,8 @@ fi
 
 "$FFMPEG" -hide_banner -loglevel error -y "${CORTE[@]}" -i "$ENTRADA" "${FILTRO[@]}" -an \
   -c:v libx264 -preset slow -crf 28 -profile:v high -movflags +faststart "$MP4"
-"$FFMPEG" -hide_banner -loglevel error -y -i "$MP4" -an \
+# o WebM sai da mesma entrada filtrada, não do MP4 já comprimido (evita perder qualidade duas vezes)
+"$FFMPEG" -hide_banner -loglevel error -y "${CORTE[@]}" -i "$ENTRADA" "${FILTRO[@]}" -an \
   -c:v libvpx-vp9 -b:v 0 -crf 40 -row-mt 1 -deadline good "$WEBM"
 "$FFMPEG" -hide_banner -loglevel error -y -i "$MP4" -frames:v 1 -c:v libwebp -quality 72 "$POSTER"
 
