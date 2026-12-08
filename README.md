@@ -1,49 +1,64 @@
-# Automações para clínicas — página de demonstração
+# Nickolas Felipe — site e demonstrações
 
-Página estática publicada no GitHub Pages: <https://n1ck0l.github.io/automacoes/>.
+Site estático publicado no GitHub Pages: <https://n1ck0l.github.io/automacoes/>.
 
 Este repositório tem só o site. A ferramenta de prospecção fica num repositório
 privado separado.
 
-## Arquivos
+## Páginas
 
-| Arquivo | O que é |
-|---|---|
-| `index.html` | A página inteira: HTML, CSS e JavaScript, sem dependências externas |
-| `fonts/` | Inter, JetBrains Mono, Plus Jakarta Sans e Instrument Serif (itálico) hospedadas aqui (sem Google Fonts) |
-| `og-image.png` | Imagem de prévia ao compartilhar o link (1200×630) |
-| `apple-touch-icon.png` | Ícone ao salvar a página na tela inicial do celular |
-| `demonstracao.pdf` | PDF baixado pelo botão da página, gerado a partir do `index.html` |
-| `tests/test_site.py` | Testes da página (estáticos e no navegador) |
+| Endereço | Arquivo | Para quem |
+|---|---|---|
+| `/` | `index.html` | Empresas do Brasil: todos os serviços, projetos, história e contato |
+| `/en/` | `en/index.html` | Clientes de fora (Upwork, Contra), mesmo conteúdo em inglês |
+| `/clinicas/` | `clinicas/index.html` | Demonstração para clínicas, com preços e simulação do atendimento |
 
-## Personalização pelo link
+`/` e `/en/` usam o mesmo visual e as mesmas animações, em `assets/`.
+A página de clínicas é independente (CSS e JS no próprio arquivo).
+
+## Links antigos de clínicas
+
+Os links enviados antes da mudança (`/automacoes/?clinica=Nome&seg=odonto`)
+continuam funcionando: um script no topo do `index.html` da raiz manda qualquer
+acesso com `?clinica=` ou `?seg=` para `/clinicas/`, mantendo os parâmetros.
+
+Na página de clínicas:
 
 - `?clinica=Nome` mostra o nome da clínica no topo e na mensagem do WhatsApp
   (até 60 caracteres, inserido como texto).
 - `&seg=odonto` ou `&seg=medico` escolhe o exemplo da simulação.
 
+## Arquivos
+
+| Arquivo | O que é |
+|---|---|
+| `assets/site.css`, `assets/site.js` | Visual e animações de `/` e `/en/`, sem bibliotecas externas |
+| `assets/foto.webp` | Foto recortada do topo |
+| `assets/projetos/` | Capturas dos projetos (`<projeto>-<n>.webp`), com nomes, logos e fotos de clientes desfocados |
+| `fonts/` | Inter, JetBrains Mono, Plus Jakarta Sans e Instrument Serif (itálico), hospedadas aqui |
+| `og-image.png`, `apple-touch-icon.png` | Prévia ao compartilhar e ícone da tela inicial |
+| `demonstracao.pdf` | PDF baixado na página de clínicas |
+| `tests/` | Testes das três páginas, das animações e das capturas |
+
 ## Animações
 
-Todas animam só `transform` e `opacity`, pausam fora da tela e respeitam o
-"reduzir movimento" do sistema: nesse caso a página já abre no estado final
-(conversa completa, resumo preenchido, nota validada). Nenhuma biblioteca externa.
+Fundo de código, palavra que troca no título, títulos que acendem com a rolagem,
+faixa corrida, menu em pílula, linha do tempo e capturas que entram ao rolar.
+Animam só `transform` e `opacity` (o canvas é a exceção), param fora da tela e
+respeitam o "reduzir movimento" do sistema: nesse caso a página abre no estado
+final. Sem JavaScript, todo o conteúdo aparece.
 
-## Foto em "Quem faz"
+## Nomes de clientes
 
-A seção de investimento mostra um monograma ("N"). Para trocar por foto, siga o
-comentário no `index.html` (procure `quem-foto`): imagem quadrada de 144×144 px.
-
-## Medição de acesso
-
-Desligada. Para ligar, crie um site no [GoatCounter](https://www.goatcounter.com)
-(sem cookies) e preencha `CONTADOR_URL` no fim do `index.html`. Cada acesso
-registra o `?clinica=`, ou seja, qual clínica abriu a demonstração.
+O site descreve os clientes pelo tipo de negócio. Os testes conferem isso
+comparando o texto das páginas com uma lista de nomes guardada só como hash
+(`tests/nomes_clientes.py`), para a lista não ficar pública.
 
 ## PDF da demonstração
 
-O `demonstracao.pdf` sai da folha de impressão (`@media print`) do
-`index.html`. Ele é gerado pelo `gerar_demo_pdf.py` do repositório da
-ferramenta, que lê o `index.html` desta pasta e grava o PDF aqui.
+O `demonstracao.pdf` sai da folha de impressão (`@media print`) de
+`clinicas/index.html`, gerado pelo `gerar_demo_pdf.py` do repositório da
+ferramenta.
 
 ## Testes
 
@@ -52,7 +67,7 @@ pip install playwright && playwright install chromium
 python -m unittest discover -s tests -v
 ```
 
-O teste no navegador abre o arquivo local e bloqueia qualquer requisição
+Os testes no navegador abrem os arquivos locais e bloqueiam qualquer requisição
 externa. O CI (`.github/workflows/testes.yml`) roda os mesmos testes a cada push.
 
 ## Licença

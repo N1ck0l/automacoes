@@ -165,8 +165,8 @@
       <div class="container">
         <p class="rotulo">02 — Projetos</p>
         <h2 id="t-projetos" class="acende">Sistemas funcionando em empresas de verdade.</h2>
-        <p class="intro revela">Os clientes aparecem pelo tipo de negócio, para proteger a privacidade deles. Detalhes e
-          demonstrações sob pedido.</p>
+        <p class="intro revela">Os clientes aparecem pelo tipo de negócio, para proteger a privacidade deles. Nas capturas,
+          nomes, logos e fotos estão desfocados. Detalhes e demonstrações sob pedido.</p>
 
         <article class="caso revela" data-projeto="clinica-imagem">
           <div class="caso-texto">
@@ -200,56 +200,83 @@
           </div>
         </article>
 
-        <ul class="projetos">
-          <li class="projeto revela" data-projeto="restaurante">
+        <ul class="vitrines">
+          <li class="vitrine" data-projeto="restaurante">
+            <div class="vitrine-midia">
+              <figure class="moldura moldura-navegador"><img src="assets/projetos/restaurante-1.webp" alt="Mapa de mesas do caixa, com o valor e o garçom de cada mesa" width="1440" height="712" loading="lazy" decoding="async"></figure>
+              <figure class="moldura moldura-navegador moldura-segunda"><img src="assets/projetos/restaurante-2.webp" alt="Tela de lançamento de pedidos de uma mesa" width="1440" height="900" loading="lazy" decoding="async"></figure>
+            </div>
+            <div class="vitrine-texto revela">
             <p class="projeto-tipo"><span class="vivo">Em produção</span><span>Restaurante</span></p>
             <h3>Caixa offline para um bar de praia</h3>
             <p>Mapa de mesas, comandas, impressão na cozinha e fechamento em dinheiro, cartão ou Pix, tudo por atalhos de teclado. Funciona sem internet.</p>
             <ul class="tags"><li>Python</li><li>App web local</li><li>Impressora térmica</li></ul>
+            </div>
           </li>
-          <li class="projeto revela" data-projeto="triagem" style="--atraso:.05s">
+          <li class="vitrine" data-projeto="estudos">
+            <div class="vitrine-midia">
+              <figure class="moldura moldura-navegador"><img src="assets/projetos/estudos-1.webp" alt="Questão do ENEM com competência, habilidade e dificuldade" width="1440" height="900" loading="lazy" decoding="async"></figure>
+              <figure class="moldura moldura-navegador moldura-segunda"><img src="assets/projetos/estudos-2.webp" alt="Raio X ENEM: o que mais se repete nas provas" width="1440" height="900" loading="lazy" decoding="async"></figure>
+            </div>
+            <div class="vitrine-texto revela">
+            <p class="projeto-tipo"><span>Educação · ENEM</span></p>
+            <h3>Duas plataformas de estudo com assinatura</h3>
+            <p>Aulas, simulados com tempo, acompanhamento de desempenho e painel do professor. Pagamento online, login em duas etapas, vídeos e PDFs criptografados, e apps para Windows e Android.</p>
+            <ul class="tags"><li>Node.js</li><li>SQLite</li><li>Pagamentos</li><li>Docker</li></ul>
+            </div>
+          </li>
+          <li class="vitrine" data-projeto="estrelas">
+            <div class="vitrine-midia">
+              <figure class="moldura moldura-navegador"><img src="assets/projetos/estrelas-1.webp" alt="Página inicial da loja de certificados de estrelas" width="1440" height="900" loading="lazy" decoding="async"></figure>
+              <figure class="moldura moldura-navegador moldura-segunda"><img src="assets/projetos/estrelas-2.webp" alt="Montagem do certificado com prévia ao vivo" width="1440" height="900" loading="lazy" decoding="async"></figure>
+            </div>
+            <div class="vitrine-texto revela">
+            <p class="projeto-tipo"><span>Loja virtual · Presentes</span></p>
+            <h3>Loja de certificados de estrelas</h3>
+            <p>O cliente escolhe uma estrela real num catálogo de 118 mil, paga online e recebe um certificado em PDF e uma página com o mapa do céu.</p>
+            <ul class="tags"><li>React</li><li>Supabase</li><li>Mercado Pago</li><li>PDF</li></ul>
+            </div>
+          </li>
+          <li class="vitrine" data-projeto="psicologas">
+            <div class="vitrine-midia">
+              <figure class="moldura moldura-navegador"><img src="assets/projetos/psicologas-1.webp" alt="Site de psicóloga no computador, com nome e foto desfocados" width="1440" height="900" loading="lazy" decoding="async"></figure>
+              <figure class="moldura moldura-celular moldura-segunda"><img src="assets/projetos/psicologas-2.webp" alt="O mesmo tipo de site no celular" width="780" height="1688" loading="lazy" decoding="async"></figure>
+            </div>
+            <div class="vitrine-texto revela">
+            <p class="projeto-tipo"><span>Profissionais de saúde</span></p>
+            <h3>Sites com painel próprio</h3>
+            <p>Sites e blogs para psicólogas, prontos para o Google e para prévias de link, com um painel onde elas publicam posts e editam textos.</p>
+            <ul class="tags"><li>React</li><li>Supabase</li><li>Painel</li><li>Vercel</li></ul>
+            </div>
+          </li>
+        </ul>
+
+        <ul class="projetos">
+          <li class="projeto revela" data-projeto="triagem">
             <p class="projeto-tipo"><span class="vivo">Em produção</span><span>Clínica médica</span></p>
             <h3>Triagem de pacientes no WhatsApp e nota fiscal</h3>
             <p>Um assistente colhe a queixa e os dados de cada paciente pelo WhatsApp; a recepção recebe um resumo e a nota fiscal de serviço sai dos mesmos dados.</p>
             <ul class="tags"><li>WhatsApp</li><li>Automação</li><li>NFS&#8209;e</li></ul>
           </li>
-          <li class="projeto revela" data-projeto="placas" style="--atraso:.1s">
+          <li class="projeto revela" data-projeto="placas">
             <p class="projeto-tipo"><span class="vivo">Em produção</span><span>Placas NFC/QR</span></p>
             <h3>Links dinâmicos para placas impressas</h3>
             <p>Cada placa aponta para um link fixo cujo destino pode mudar a qualquer hora, por um painel. Coberto por 147 testes automáticos.</p>
             <ul class="tags"><li>Node.js</li><li>Express</li><li>PostgreSQL</li><li>Vercel</li></ul>
           </li>
-          <li class="projeto revela" data-projeto="estudos">
-            <p class="projeto-tipo"><span>Educação · ENEM</span></p>
-            <h3>Duas plataformas de estudo com assinatura</h3>
-            <p>Aulas, simulados com tempo, acompanhamento de desempenho e painel do professor. Pagamento online, login em duas etapas, vídeos e PDFs criptografados, e apps para Windows e Android.</p>
-            <ul class="tags"><li>Node.js</li><li>SQLite</li><li>Pagamentos</li><li>Docker</li></ul>
-          </li>
-          <li class="projeto revela" data-projeto="estrelas" style="--atraso:.05s">
-            <p class="projeto-tipo"><span>Loja virtual · Presentes</span></p>
-            <h3>Loja de certificados de estrelas</h3>
-            <p>O cliente escolhe uma estrela real num catálogo de 118 mil, paga online e recebe um certificado em PDF e uma página com o mapa do céu.</p>
-            <ul class="tags"><li>React</li><li>Supabase</li><li>Mercado Pago</li><li>PDF</li></ul>
-          </li>
-          <li class="projeto revela" data-projeto="lojas" style="--atraso:.1s">
+          <li class="projeto revela" data-projeto="lojas">
             <p class="projeto-tipo"><span>Lojas virtuais · Varejo e alimentação</span></p>
             <h3>Lojas virtuais com checkout</h3>
             <p>Lojas com catálogo, carrinho e checkout. Conforme o cliente: frete por CEP, cupons, pagamento online e painel de vendas.</p>
             <ul class="tags"><li>Django</li><li>Spring Boot</li><li>PostgreSQL</li><li>Mercado Pago</li></ul>
           </li>
-          <li class="projeto revela" data-projeto="psicologas">
-            <p class="projeto-tipo"><span>Profissionais de saúde</span></p>
-            <h3>Sites com painel próprio</h3>
-            <p>Sites e blogs para psicólogas, prontos para o Google e para prévias de link, com um painel onde elas publicam posts e editam textos.</p>
-            <ul class="tags"><li>React</li><li>Supabase</li><li>Painel</li><li>Vercel</li></ul>
-          </li>
-          <li class="projeto revela" data-projeto="bot-ofertas" style="--atraso:.05s">
+          <li class="projeto revela" data-projeto="bot-ofertas">
             <p class="projeto-tipo"><span>Marketing de afiliados</span></p>
             <h3>Bot de ofertas no Telegram</h3>
             <p>Publica ofertas de vários marketplaces em canais do Telegram em horários programados, com legendas por IA, fila de aprovação e contagem de cliques.</p>
             <ul class="tags"><li>Python</li><li>Telegram</li><li>IA</li><li>Docker</li></ul>
           </li>
-          <li class="projeto revela" data-projeto="app-rede" style="--atraso:.1s">
+          <li class="projeto revela" data-projeto="app-rede">
             <p class="projeto-tipo"><span>Código aberto · Android</span></p>
             <h3>App monitor de rede</h3>
             <p>Acompanha os aparelhos de uma rede local: tempo no ar, gráficos de latência, alertas quando caem, Wake-on-LAN e relatórios em PDF.</p>

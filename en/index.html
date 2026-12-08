@@ -158,8 +158,8 @@
       <div class="container">
         <p class="rotulo">02 — Work</p>
         <h2 id="t-trabalho" class="acende">Systems running in real businesses.</h2>
-        <p class="intro revela">Clients are described by type of business to protect their privacy. Details and walkthroughs
-          on request.</p>
+        <p class="intro revela">Clients are described by type of business to protect their privacy. In the screenshots,
+          names, logos and photos are blurred. Details and walkthroughs on request.</p>
 
         <article class="caso revela" data-projeto="clinica-imagem">
           <div class="caso-texto">
@@ -193,56 +193,83 @@
           </div>
         </article>
 
-        <ul class="projetos">
-          <li class="projeto revela" data-projeto="restaurante">
+        <ul class="vitrines">
+          <li class="vitrine" data-projeto="restaurante">
+            <div class="vitrine-midia">
+              <figure class="moldura moldura-navegador"><img src="../assets/projetos/restaurante-1.webp" alt="POS table map showing each table's total and waiter" width="1440" height="712" loading="lazy" decoding="async"></figure>
+              <figure class="moldura moldura-navegador moldura-segunda"><img src="../assets/projetos/restaurante-2.webp" alt="Order entry screen for a table" width="1440" height="900" loading="lazy" decoding="async"></figure>
+            </div>
+            <div class="vitrine-texto revela">
             <p class="projeto-tipo"><span class="vivo">In production</span><span>Restaurant</span></p>
             <h3>Offline point of sale for a beach bar</h3>
             <p>Table map, tabs, kitchen printing and checkout by cash, card or instant payment, driven by keyboard shortcuts. Runs with no internet.</p>
             <ul class="tags"><li>Python</li><li>Local web app</li><li>Thermal printing</li></ul>
+            </div>
           </li>
-          <li class="projeto revela" data-projeto="triagem" style="--atraso:.05s">
+          <li class="vitrine" data-projeto="estudos">
+            <div class="vitrine-midia">
+              <figure class="moldura moldura-navegador"><img src="../assets/projetos/estudos-1.webp" alt="Exam question with competency, skill and difficulty data" width="1440" height="900" loading="lazy" decoding="async"></figure>
+              <figure class="moldura moldura-navegador moldura-segunda"><img src="../assets/projetos/estudos-2.webp" alt="Exam X-ray: which topics come up most often" width="1440" height="900" loading="lazy" decoding="async"></figure>
+            </div>
+            <div class="vitrine-texto revela">
+            <p class="projeto-tipo"><span>Education · Exam prep</span></p>
+            <h3>Two study platforms with subscriptions</h3>
+            <p>Lessons, timed mock exams, performance tracking and a teacher panel. Online payments, two-factor login, encrypted video and PDFs, plus Windows and Android apps.</p>
+            <ul class="tags"><li>Node.js</li><li>SQLite</li><li>Payments</li><li>Docker</li></ul>
+            </div>
+          </li>
+          <li class="vitrine" data-projeto="estrelas">
+            <div class="vitrine-midia">
+              <figure class="moldura moldura-navegador"><img src="../assets/projetos/estrelas-1.webp" alt="Home page of the star certificate store" width="1440" height="900" loading="lazy" decoding="async"></figure>
+              <figure class="moldura moldura-navegador moldura-segunda"><img src="../assets/projetos/estrelas-2.webp" alt="Certificate builder with a live preview" width="1440" height="900" loading="lazy" decoding="async"></figure>
+            </div>
+            <div class="vitrine-texto revela">
+            <p class="projeto-tipo"><span>E-commerce · Gifts</span></p>
+            <h3>Star certificate store</h3>
+            <p>Customers pick a real star from a 118k-star catalog, pay online and receive a PDF certificate and a personal page with a sky map.</p>
+            <ul class="tags"><li>React</li><li>Supabase</li><li>Mercado Pago</li><li>PDF</li></ul>
+            </div>
+          </li>
+          <li class="vitrine" data-projeto="psicologas">
+            <div class="vitrine-midia">
+              <figure class="moldura moldura-navegador"><img src="../assets/projetos/psicologas-1.webp" alt="Psychologist website on desktop, name and photo blurred" width="1440" height="900" loading="lazy" decoding="async"></figure>
+              <figure class="moldura moldura-celular moldura-segunda"><img src="../assets/projetos/psicologas-2.webp" alt="The same kind of site on a phone" width="780" height="1688" loading="lazy" decoding="async"></figure>
+            </div>
+            <div class="vitrine-texto revela">
+            <p class="projeto-tipo"><span>Healthcare professionals</span></p>
+            <h3>Websites with a self-service panel</h3>
+            <p>Sites and blogs for psychologists, pre-rendered for search and link previews, with a panel where they publish posts and edit texts.</p>
+            <ul class="tags"><li>React</li><li>Supabase</li><li>CMS</li><li>Vercel</li></ul>
+            </div>
+          </li>
+        </ul>
+
+        <ul class="projetos">
+          <li class="projeto revela" data-projeto="triagem">
             <p class="projeto-tipo"><span class="vivo">In production</span><span>Medical clinic</span></p>
             <h3>WhatsApp patient intake and e&#8209;invoicing</h3>
             <p>An assistant collects each patient's complaint and details on WhatsApp; the front desk gets a summary and the service invoice is issued from the same data.</p>
             <ul class="tags"><li>WhatsApp</li><li>Automation</li><li>E&#8209;invoicing</li></ul>
           </li>
-          <li class="projeto revela" data-projeto="placas" style="--atraso:.1s">
+          <li class="projeto revela" data-projeto="placas">
             <p class="projeto-tipo"><span class="vivo">In production</span><span>Physical NFC/QR plates</span></p>
             <h3>Dynamic redirects for printed plates</h3>
             <p>Each printed plate points to a fixed link whose destination can change at any time, managed from an admin panel. Covered by 147 automated tests.</p>
             <ul class="tags"><li>Node.js</li><li>Express</li><li>PostgreSQL</li><li>Vercel</li></ul>
           </li>
-          <li class="projeto revela" data-projeto="estudos">
-            <p class="projeto-tipo"><span>Education · Exam prep</span></p>
-            <h3>Two study platforms with subscriptions</h3>
-            <p>Lessons, timed mock exams, performance tracking and a teacher panel. Online payments, two-factor login, encrypted video and PDFs, plus Windows and Android apps.</p>
-            <ul class="tags"><li>Node.js</li><li>SQLite</li><li>Payments</li><li>Docker</li></ul>
-          </li>
-          <li class="projeto revela" data-projeto="estrelas" style="--atraso:.05s">
-            <p class="projeto-tipo"><span>E-commerce · Gifts</span></p>
-            <h3>Star certificate store</h3>
-            <p>Customers pick a real star from a 118k-star catalog, pay online and receive a PDF certificate and a personal page with a sky map.</p>
-            <ul class="tags"><li>React</li><li>Supabase</li><li>Mercado Pago</li><li>PDF</li></ul>
-          </li>
-          <li class="projeto revela" data-projeto="lojas" style="--atraso:.1s">
+          <li class="projeto revela" data-projeto="lojas">
             <p class="projeto-tipo"><span>E-commerce · Retail &amp; food</span></p>
             <h3>Online stores with checkout</h3>
             <p>Stores with catalog, cart and checkout. Depending on the client: shipping by postal code, coupons, online payment and a sales dashboard.</p>
             <ul class="tags"><li>Django</li><li>Spring Boot</li><li>PostgreSQL</li><li>Mercado Pago</li></ul>
           </li>
-          <li class="projeto revela" data-projeto="psicologas">
-            <p class="projeto-tipo"><span>Healthcare professionals</span></p>
-            <h3>Websites with a self-service panel</h3>
-            <p>Sites and blogs for psychologists, pre-rendered for search and link previews, with a panel where they publish posts and edit texts.</p>
-            <ul class="tags"><li>React</li><li>Supabase</li><li>CMS</li><li>Vercel</li></ul>
-          </li>
-          <li class="projeto revela" data-projeto="bot-ofertas" style="--atraso:.05s">
+          <li class="projeto revela" data-projeto="bot-ofertas">
             <p class="projeto-tipo"><span>Affiliate marketing</span></p>
             <h3>Telegram deals bot</h3>
             <p>Posts offers to Telegram channels on a schedule from several marketplaces, with AI captions, an approval queue and click tracking.</p>
             <ul class="tags"><li>Python</li><li>Telegram API</li><li>AI</li><li>Docker</li></ul>
           </li>
-          <li class="projeto revela" data-projeto="app-rede" style="--atraso:.1s">
+          <li class="projeto revela" data-projeto="app-rede">
             <p class="projeto-tipo"><span>Open source · Android</span></p>
             <h3>Network monitor app</h3>
             <p>Tracks devices on a local network: uptime, latency charts, offline alerts, Wake-on-LAN and PDF reports.</p>

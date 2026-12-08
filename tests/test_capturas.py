@@ -54,6 +54,18 @@ class TestCapturas(unittest.TestCase):
             for src in re.findall(r'src="([^"]*assets/projetos/[^"]+)"', html):
                 self.assertTrue((pagina.parent / src).resolve().is_file(), f"{pagina.parent.name}: {src}")
 
+    def test_cada_captura_aparece_nas_duas_paginas_no_projeto_certo(self):
+        for pagina in PAGINAS:
+            html = pagina.read_text(encoding="utf-8")
+            for arquivo in PASTA_CAPTURAS.glob("*.webp"):
+                slug = arquivo.stem.rsplit("-", 1)[0]
+                bloco = re.search(r'data-projeto="%s".*?</(?:li|article)>' % slug, html, re.S)
+                self.assertIsNotNone(bloco, f"{pagina.parent.name}: projeto {slug}")
+                self.assertIn(f"assets/projetos/{arquivo.name}", bloco.group(0), f"{pagina.parent.name}: {arquivo.name}")
+                img = re.search(r'<img[^>]*assets/projetos/%s[^>]*>' % re.escape(arquivo.name), bloco.group(0)).group(0)
+                for atributo in ('loading="lazy"', "width=", "height="):
+                    self.assertIn(atributo, img, f"{arquivo.name}: {atributo}")
+
     def test_toda_captura_tem_alt(self):
         for pagina in PAGINAS:
             doc = _Molduras()
