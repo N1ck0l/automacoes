@@ -69,8 +69,11 @@ são as telas reais dos repositórios privados, com logo e nome do cliente desfo
 captura que sirva fica com a tela apagada. Tela pequena na cena recebe um recorte aproximado do sistema
 (`midia-bruta/telas/caixa-*-perto.png`), não a tela inteira encolhida: letra miúda vira rabisco. A captura
 ganha o brilho que a tela tinha na cena e um reflexo leve. Onde a tela muda durante o vídeo, entra uma gravação
-(`midia-bruta/telas/*-tela.mp4`): na triagem, a simulação de `/clinicas/` rodando; no caixa e no Raio X ENEM, a
-passagem entre duas telas reais do sistema. Depois, o vídeo passa pelo `codificar.sh`. O rodapé avisa isso em toda página que usa uma cena.
+(`midia-bruta/telas/*-tela.mp4`): na triagem, a simulação de `/clinicas/` rodando (a conversa no celular e, no monitor,
+a ficha da recepção sendo preenchida no mesmo passo); no caixa e no Raio X ENEM, a passagem entre duas telas reais do
+sistema. A captura tem de ter a proporção da tela da cena (o `telas.py` estica para caber), então é recortada antes.
+Na cena das placas, o QR do cartão é um QR de verdade, que abre este site: a IA desenha um que não abre nada e muda de um
+quadro para outro, e ele é coberto quadro a quadro antes de a tela entrar. Depois, o vídeo passa pelo `codificar.sh`. O rodapé avisa isso em toda página que usa uma cena.
 
 Toda cena passa pelo mesmo tratamento de cor (`VISUAL` no `codificar.sh`): menos
 saturação, meios-tons puxando para o verde-menta e cantos mais escuros. As imagens
