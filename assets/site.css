@@ -518,6 +518,9 @@ p { margin: 0; }
 .contato p { margin: 22px auto 0; max-width: 56ch; color: var(--suave-escuro); font-size: 18px; }
 .contato .acoes { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 34px; }
 .contato .container { position: relative; z-index: 1; }
+.erro-404 { min-height: 100svh; display: grid; place-items: center; }
+.erro-404 h1 { margin-inline: auto; max-width: 16ch; font-size: clamp(36px, 6vw, 72px); line-height: 1.02; font-weight: 800; }
+.erro-404 .rotulo { color: var(--menta); }
 
 /* Rodapé */
 .rodape { background: var(--tinta); color: var(--suave-escuro); border-top: 1px solid var(--linha-escura); padding: 28px 0; font-size: 14px; }

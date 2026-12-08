@@ -1,13 +1,19 @@
 """Base das páginas principais (/ e /en/): topo estável, menu, alvos de toque e botão fixo."""
 
 import re
+import struct
 import unittest
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from tests.test_site import PLAYWRIGHT_OK
 
 PASTA_SITE = Path(__file__).resolve().parent.parent
 PAGINAS = [PASTA_SITE / "index.html", PASTA_SITE / "en" / "index.html"]
+# páginas que usam assets/ (a de clínicas tem prévia própria desde o começo)
+COM_ASSETS = PAGINAS + [PASTA_SITE / p / "index.html" for p in ("restaurantes", "en/restaurants", "en/clinics")]
+TODAS = COM_ASSETS + [PASTA_SITE / "clinicas" / "index.html"]
+BASE = "https://n1ck0l.github.io/automacoes/"
 # o que o dedo precisa alcançar no celular
 ALVOS = "nav a, .acoes a, .acoes button, a.parecido, .duvidas summary, .rodape a"
 
@@ -37,6 +43,45 @@ class TestBaseEstatico(unittest.TestCase):
             self.assertEqual(html.count("M12 2a10 10 0 0 0-8.66 15"), 1, pagina.parent.name)
             self.assertIn('<symbol id="i-whatsapp"', html)
             self.assertGreaterEqual(html.count('<use href="#i-whatsapp"'), 3)
+
+
+class TestPreviasEGoogle(unittest.TestCase):
+    @staticmethod
+    def _meta(html, chave):
+        m = re.search(r'<meta (?:property|name)="%s" content="([^"]*)"' % re.escape(chave), html)
+        return m and m.group(1)
+
+    def test_previa_de_link(self):
+        for pagina in COM_ASSETS:
+            nome = str(pagina.parent.relative_to(PASTA_SITE))
+            html = pagina.read_text(encoding="utf-8")
+            imagem = self._meta(html, "og:image")
+            self.assertTrue(imagem and imagem.startswith(BASE), f"{nome}: og:image {imagem}")
+            arquivo = PASTA_SITE / imagem[len(BASE):]
+            self.assertTrue(arquivo.is_file(), f"{nome}: {arquivo.name}")
+            cabecalho = arquivo.read_bytes()[:24]
+            self.assertEqual(cabecalho[:8], b"\x89PNG\r\n\x1a\n", arquivo.name)
+            self.assertEqual(struct.unpack(">II", cabecalho[16:24]), (1200, 630), arquivo.name)
+            self.assertLess(arquivo.stat().st_size, 150_000, arquivo.name)
+            self.assertEqual(self._meta(html, "og:image:width"), "1200", nome)
+            self.assertEqual(self._meta(html, "og:image:height"), "630", nome)
+            self.assertTrue(self._meta(html, "og:image:alt"), nome)
+            self.assertEqual(self._meta(html, "twitter:card"), "summary_large_image", nome)
+
+    def test_sitemap_lista_todas_as_paginas(self):
+        canonicos = {re.search(r'<link rel="canonical" href="([^"]+)"', p.read_text(encoding="utf-8")).group(1)
+                     for p in TODAS}
+        raiz = ET.parse(PASTA_SITE / "sitemap.xml").getroot()
+        ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+        self.assertEqual({loc.text.strip() for loc in raiz.findall("s:url/s:loc", ns)}, canonicos)
+
+    def test_404_leva_para_a_raiz(self):
+        html = (PASTA_SITE / "404.html").read_text(encoding="utf-8")
+        self.assertIn('href="/automacoes/assets/site.css"', html)
+        self.assertIn('href="/automacoes/"', html)
+        self.assertIn('href="/automacoes/en/"', html)
+        self.assertIn('<meta name="robots" content="noindex">', html)
+        self.assertNotRegex(html, r'(?:href|src)="(?!/automacoes/|https?:|#|data:)')  # vale em qualquer pasta
 
 
 @unittest.skipUnless(PLAYWRIGHT_OK, "Playwright/Chromium indisponível")
