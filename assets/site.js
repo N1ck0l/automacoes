@@ -1,4 +1,4 @@
-/* Animações compartilhadas por / e /en/. Sem dependências. Liga tudo sozinho. */
+/* Animações e links compartilhados por / , /en/ e as páginas de setor. Sem dependências. Liga tudo sozinho. */
 (function () {
   "use strict";
 
@@ -27,6 +27,17 @@
   }
   window.addEventListener("scroll", agendarRolagem, { passive: true });
   window.addEventListener("resize", agendarRolagem);
+
+  /* ---------- Links do WhatsApp ---------- */
+  // Cada .js-whatsapp leva a própria data-mensagem ou a mensagem padrão do <body data-mensagem-padrao>.
+  var WHATSAPP = "5579981677954";
+  function iniciarLinks() {
+    var padrao = document.body.getAttribute("data-mensagem-padrao") || "";
+    todos(".js-whatsapp").forEach(function (a) {
+      var texto = a.getAttribute("data-mensagem") || padrao;
+      a.href = "https://wa.me/" + WHATSAPP + (texto ? "?text=" + encodeURIComponent(texto) : "");
+    });
+  }
 
   /* ---------- Revelar ao rolar (.revela e .moldura) ---------- */
   function iniciarRevela() {
@@ -185,6 +196,15 @@
         }
       }
 
+      // Some ao descer (para não cobrir o texto) e volta ao subir; perto do topo fica sempre.
+      var ultimoY = window.scrollY;
+      aoRolar.push(function () {
+        var y = window.scrollY;
+        if (y < 200 || y < ultimoY - 4) nav.classList.remove("recolhida");
+        else if (y > ultimoY + 4) nav.classList.add("recolhida");
+        ultimoY = y;
+      });
+
       aoRolar.push(function () {
         var meio = window.innerHeight * 0.4;
         var escolhido = null;
@@ -212,7 +232,9 @@
       var passouTopo = !acoesTopo || acoesTopo.getBoundingClientRect().bottom < 0;
       var antesDoContato = !contato || contato.getBoundingClientRect().top > window.innerHeight;
       var outraChamada = chamadas.some(naTela); // não repete o botão que já está na tela
-      botao.classList.toggle("mostrar", passouTopo && antesDoContato && !outraChamada);
+      var mostrar = passouTopo && antesDoContato && !outraChamada;
+      botao.classList.toggle("mostrar", mostrar);
+      raiz.classList.toggle("com-botao-fixo", mostrar);
     });
   }
 
@@ -239,12 +261,13 @@
           x: Math.random() * largura,
           y: Math.random() * altura,
           v: 6 + Math.random() * 14,            // px por segundo, subindo
-          t: 11 + Math.random() * 9,
+          t: 11 + ((Math.random() * 9) | 0),
           a: 0.07 + Math.random() * 0.16,
           s: simbolos[(Math.random() * simbolos.length) | 0],
           brilho: Math.random() < 0.08 ? 1 : 0
         });
       }
+      particulas.sort(function (a, b) { return a.t - b.t; });
     }
 
     function medir() {
@@ -261,6 +284,7 @@
 
     function desenhar(dt) {
       ctx.clearRect(0, 0, largura, altura);
+      var fonteAtual = 0;
       for (var i = 0; i < particulas.length; i++) {
         var p = particulas[i];
         p.y -= p.v * dt;
@@ -270,7 +294,7 @@
         var dx = p.x - ponteiro.x, dy = p.y - ponteiro.y;
         var perto = limitar(1 - Math.sqrt(dx * dx + dy * dy) / 140, 0, 1);
         var luz = Math.max(p.brilho, perto);
-        ctx.font = "500 " + p.t + "px 'JetBrains Mono', monospace";
+        if (p.t !== fonteAtual) { fonteAtual = p.t; ctx.font = "500 " + p.t + "px 'JetBrains Mono', monospace"; }
         if (luz > 0.05) {
           ctx.fillStyle = "rgba(52, 211, 153, " + (p.a + luz * 0.7).toFixed(3) + ")";
         } else {
@@ -329,6 +353,7 @@
   }
 
   function iniciar() {
+    iniciarLinks();
     iniciarAcende();
     iniciarLinhaTempo();
     iniciarFaixa();
