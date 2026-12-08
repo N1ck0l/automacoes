@@ -13,8 +13,9 @@ privado separado.
 | `/en/` | `en/index.html` | Clientes de fora (Upwork, Contra), mesmo conteúdo em inglês |
 | `/clinicas/` | `clinicas/index.html` | Demonstração para clínicas, com preços e simulação do atendimento |
 | `/restaurantes/` | `restaurantes/index.html` | Caixa para bares e restaurantes, feito a partir do caixa em uso num bar de praia |
+| `/en/restaurants/` | `en/restaurants/index.html` | A mesma página de restaurantes, em inglês, para clientes de fora |
 
-`/`, `/en/` e `/restaurantes/` usam o mesmo visual e as mesmas animações, em `assets/`.
+`/`, `/en/`, `/restaurantes/` e `/en/restaurants/` usam o mesmo visual e as mesmas animações, em `assets/`.
 A página de clínicas é independente (CSS e JS no próprio arquivo).
 
 ## Links antigos de clínicas
