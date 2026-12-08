@@ -39,7 +39,7 @@ Na página de clínicas:
 | `assets/foto.webp`, `assets/retrato.webp` | Foto da seção "Sobre" e o retrato redondo do topo |
 | `assets/video/`, `assets/cenas/` | Cenas em vídeo (`<cena>.mp4` e `.webm`) e seus pôsteres, mais as imagens dos serviços |
 | `ferramentas/codificar.sh` | Corta, comprime e confere o peso de uma cena (`codificar.sh <entrada> <cena> [--duracao s] [--fusao s] [--largura px]`) |
-| `ferramentas/telas.py` | Põe uma captura real (ou a tela apagada) no lugar da tela verde-menta de uma cena (`telas.py <entrada> <saida> --tela X0,Y0,X1,Y1 <captura[@desfoque]\|apagada>`); precisa de numpy e Pillow |
+| `ferramentas/telas.py` | Põe uma captura real (ou a tela apagada) no lugar da tela verde-menta de uma cena (`telas.py <entrada> <saida> --tela X0,Y0,X1,Y1 <captura[@desfoque]\|gravacao.mp4\|apagada>`); precisa de numpy e Pillow |
 | `assets/projetos/` | Capturas dos projetos (`<projeto>-<n>.webp`), com nomes, logos e fotos de clientes desfocados |
 | `fonts/` | Inter, JetBrains Mono, Plus Jakarta Sans e Instrument Serif (itálico), hospedadas aqui |
 | `og-image.png`, `apple-touch-icon.png` | Prévia ao compartilhar e ícone da tela inicial |
@@ -67,7 +67,10 @@ sempre capturas reais: o `telas.py` acha a tela menta em cada quadro e encaixa a
 captura em perspectiva (a triagem usa a simulação de `/clinicas/`; o totem da clínica e o painel das placas
 são as telas reais dos repositórios privados, com logo e nome do cliente desfocados e dados de exemplo); celular sem
 captura que sirva fica com a tela apagada. Tela pequena na cena recebe um recorte aproximado do sistema
-(`midia-bruta/telas/caixa-*-perto.png`), não a tela inteira encolhida: letra miúda vira rabisco. Depois, o vídeo passa pelo `codificar.sh`. O rodapé avisa isso em toda página que usa uma cena.
+(`midia-bruta/telas/caixa-*-perto.png`), não a tela inteira encolhida: letra miúda vira rabisco. A captura
+ganha o brilho que a tela tinha na cena e um reflexo leve. Onde a tela muda durante o vídeo, entra uma gravação
+(`midia-bruta/telas/*-tela.mp4`): na triagem, a simulação de `/clinicas/` rodando; no caixa e no Raio X ENEM, a
+passagem entre duas telas reais do sistema. Depois, o vídeo passa pelo `codificar.sh`. O rodapé avisa isso em toda página que usa uma cena.
 
 Toda cena passa pelo mesmo tratamento de cor (`VISUAL` no `codificar.sh`): menos
 saturação, meios-tons puxando para o verde-menta e cantos mais escuros. As imagens

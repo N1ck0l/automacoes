@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Põe capturas reais nas telas verde-menta de uma cena (vídeo ou imagem), ou apaga a tela.
 
-uso: telas.py <entrada> <saida> --tela X0,Y0,X1,Y1 <captura[@desfoque]|apagada> [--tela ...]
+uso: telas.py <entrada> <saida> --tela X0,Y0,X1,Y1 <captura[@desfoque]|gravacao.mp4|apagada> [--tela ...]
 
 A caixa X0,Y0,X1,Y1 (em pixels da entrada) diz onde procurar a tela. Dentro dela, o que é verde-menta
 claro é tela; os quatro cantos dessa área viram os cantos da captura, em perspectiva. O que está na frente
@@ -10,7 +10,8 @@ os mesmos do começo ao fim; se a tela se move (celular na mão), passam por uma
 
 Com oito números (X1,Y1,...,X4,Y4, do canto de cima à esquerda, no sentido do relógio), os cantos são
 esses e a troca vale para tudo dentro deles, menta ou não: serve para um quadro de parede.
-"captura.png@3" desfoca a captura em 3 px, para uma tela fora de foco na cena.
+"captura.png@3" desfoca a captura em 3 px, para uma tela fora de foco na cena. A captura também pode ser um
+vídeo (uma gravação do sistema em uso): ela anda junto com a cena e, se for mais curta, para no último quadro.
 
 Entrada .mp4 sai .mp4 quase sem perda (para depois passar pelo codificar.sh); imagem sai imagem.
 Precisa de numpy e Pillow (e ffmpeg para vídeo). Saída 2: uso; 3: caixa sem tela menta.
@@ -25,6 +26,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 JANELA = 3  # quadros da mediana móvel dos cantos: tira o tremor de um quadro sem atrasar um celular que se move
+VIDEOS = (".mp4", ".mov", ".webm")
 PARADA = 1.5  # px: se os cantos variam menos que isso na maior parte do vídeo, a câmera está parada
 
 
@@ -147,6 +149,17 @@ def coeficientes(destino, origem):
     return tuple(np.linalg.solve(np.array(a, float), np.array(b, float)))
 
 
+def com_reflexo(captura):
+    """A captura com cara de tela acesa num ambiente: o preto sobe um pouco (a luz da sala bate no vidro) e uma faixa
+    de reflexo bem leve atravessa a tela na diagonal. Entra antes da perspectiva, então acompanha o plano da tela."""
+    px = np.asarray(captura, float)
+    h, w = px.shape[:2]
+    px = px * 0.95 + 0.05 * np.array([200, 205, 205])
+    diagonal = (np.arange(w)[None, :] / w + np.arange(h)[:, None] / h) / 2
+    faixa = 0.07 * np.exp(-((diagonal - 0.3) / 0.18) ** 2)[..., None]
+    return Image.fromarray(np.clip(px + faixa * (255 - px) + 0.5, 0, 255).astype(np.uint8))
+
+
 def compor(quadro, telas, quads):
     """Um quadro (array HxWx3) com cada tela trocada pela sua captura (ou apagada)."""
     px = quadro.astype(float)
@@ -179,14 +192,16 @@ def compor(quadro, telas, quads):
                 escala = 1.2 * lado / max(captura.size)
                 captura = captura.resize((max(1, round(captura.width * escala)), max(1, round(captura.height * escala))),
                                          Image.LANCZOS)
+            captura = com_reflexo(captura)
             w, h = captura.size
             c = coeficientes(quad, [(0, 0), (w, 0), (w, h), (0, h)])
             conteudo = np.asarray(captura.transform(tamanho, Image.PERSPECTIVE, c, Image.BICUBIC), float)
             limite = Image.new("L", captura.size, 255).transform(tamanho, Image.PERSPECTIVE, c, Image.BILINEAR)
             alfa = (np.asarray(limite, float) / 255) * (np.asarray(mascara, float) / 255)
-            # a tela acesa mantém a luz da cena (mais escura onde a tela original era mais escura) e brilha menos que um print
+            # a tela acesa mantém a luz da cena (mais escura onde a tela original era mais escura), e o branco da
+            # captura fica no brilho que a tela menta tinha: numa cena escura, um print estourado denuncia a montagem
             sombra = np.clip((luz / max(referencia, 1)) ** 0.6, 0.6, 1.1)[..., None]
-            conteudo = conteudo * 0.86 * sombra
+            conteudo = conteudo * np.clip(referencia / 255, 0.65, 0.86) * sombra
         alfa = alfa[..., None]
         px = px * (1 - alfa) + conteudo * alfa
     return np.clip(px + 0.5, 0, 255).astype(np.uint8)
@@ -210,6 +225,9 @@ def ler_argumentos():
             telas.append((numeros, None))
             continue
         arquivo, _, desfoque = captura.partition("@")
+        if Path(arquivo).suffix.lower() in VIDEOS:
+            telas.append((numeros, Gravacao(arquivo, float(desfoque or 0))))
+            continue
         imagem = Image.open(arquivo).convert("RGB")
         if desfoque:
             imagem = imagem.filter(ImageFilter.GaussianBlur(float(desfoque)))
@@ -224,15 +242,58 @@ def sonda(entrada):
     return s["width"], s["height"], s["r_frame_rate"]
 
 
+class Gravacao:
+    """Gravação de tela (o sistema em uso) no lugar da captura parada: cada quadro da cena recebe o quadro da gravação
+    daquele instante. Quando a gravação acaba antes da cena, fica o último quadro."""
+
+    def __init__(self, arquivo, desfoque):
+        self.arquivo, self.desfoque = arquivo, desfoque
+        self.quadro = None
+
+    def abrir(self, fps, quad):
+        """Começa a ler, no ritmo da cena e já perto do tamanho que a tela tem nela."""
+        w, h, _ = sonda(self.arquivo)
+        lado = max(np.hypot(*(quad[(i + 1) % 4] - quad[i])) for i in range(4))
+        escala = min(1, 1.2 * lado / max(w, h))
+        self.tamanho = (max(2, round(w * escala)), max(2, round(h * escala)))
+        filtros = [f"fps={fps}", f"scale={self.tamanho[0]}:{self.tamanho[1]}:flags=lanczos"]
+        if self.desfoque:
+            filtros.append(f"gblur=sigma={self.desfoque * escala:.2f}")
+        self.leitor = subprocess.Popen(["ffmpeg", "-v", "error", "-i", str(self.arquivo), "-vf", ",".join(filtros),
+                                        "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE)
+
+    def proximo(self):
+        dados = self.leitor.stdout.read(self.tamanho[0] * self.tamanho[1] * 3)
+        if len(dados) == self.tamanho[0] * self.tamanho[1] * 3:
+            self.quadro = Image.frombytes("RGB", self.tamanho, dados)
+        if self.quadro is None:
+            erro(f"não consegui ler a gravação {self.arquivo}", 4)
+        return self.quadro
+
+    def fechar(self):
+        self.leitor.stdout.close()
+        self.leitor.wait()
+
+
+def da_vez(telas):
+    """As telas com a captura deste quadro: a gravação anda um quadro, a captura parada é sempre a mesma."""
+    return [(caixa, captura.proximo() if isinstance(captura, Gravacao) else captura) for caixa, captura in telas]
+
+
 def main():
     entrada, saida, telas = ler_argumentos()
-    if entrada.suffix.lower() not in (".mp4", ".mov", ".webm"):
+    gravacoes = [(i, captura) for i, (_, captura) in enumerate(telas) if isinstance(captura, Gravacao)]
+    if entrada.suffix.lower() not in VIDEOS:
         quadro = np.asarray(Image.open(entrada).convert("RGB"))
         chave = chave_menta(quadro.astype(float))
         quads = [cantos(chave, caixa) for caixa, _ in telas]
         if any(q is None for q in quads):
             erro("não achei tela verde-menta numa das caixas", 3)
-        imagem = Image.fromarray(compor(quadro, telas, quads))
+        for i, gravacao in gravacoes:
+            gravacao.abrir("24", quads[i])  # numa imagem, vale o primeiro quadro da gravação
+        imagem = Image.fromarray(compor(quadro, da_vez(telas), quads))
+        for _, gravacao in gravacoes:
+            gravacao.fechar()
         imagem.save(saida, **({"quality": 95} if saida.suffix.lower() in (".jpg", ".jpeg", ".webp") else {}))
         return
 
@@ -252,8 +313,12 @@ def main():
     codificador = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}",
                                     "-r", fps, "-i", "-", "-an", "-c:v", "libx264", "-preset", "medium", "-crf", "12",
                                     "-pix_fmt", "yuv420p", str(saida)], stdin=subprocess.PIPE)
+    for i, gravacao in gravacoes:
+        gravacao.abrir(fps, np.median(suaves[i], axis=0))
     for i, q in enumerate(quadros):
-        codificador.stdin.write(compor(q, telas, [s[i] for s in suaves]).tobytes())
+        codificador.stdin.write(compor(q, da_vez(telas), [s[i] for s in suaves]).tobytes())
+    for _, gravacao in gravacoes:
+        gravacao.fechar()
     codificador.stdin.close()
     if codificador.wait() != 0:
         erro("o ffmpeg falhou ao gravar a saída", 4)

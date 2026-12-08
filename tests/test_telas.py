@@ -128,6 +128,27 @@ class TestTelas(unittest.TestCase):
         px = self._rodar("--tela", "150,80,480,290", "apagada")
         self.assertLess(px[175, 310].sum(), 120, px[175, 310])
 
+    def test_tela_acesa_nao_brilha_mais_que_a_tela_da_cena(self):
+        # cena mais escura (menta de brilho médio): o branco da captura fica no brilho que a tela tinha, não estourado
+        menta_media = (150, 185, 160)
+        quadro = Image.new("RGB", QUADRO, FUNDO)
+        ImageDraw.Draw(quadro).polygon(TELA, fill=menta_media)
+        quadro.save(self.quadro)
+        Image.new("RGB", (320, 200), (255, 255, 255)).save(self.captura)
+        px = self._rodar("--tela", "150,80,480,290", str(self.captura))[150:200, 260:360]
+        brilho_da_cena = 0.299 * 150 + 0.587 * 185 + 0.114 * 160
+        self.assertLess(px.mean(), brilho_da_cena * 1.06, "a captura branca ficou mais clara que a tela da cena")
+        self.assertGreater(px.mean(), brilho_da_cena * 0.8, "a captura branca ficou escura demais")
+
+    def test_tela_acesa_tem_reflexo_suave(self):
+        # tela de verdade nunca é uma cor chapada: um reflexo leve atravessa a tela, sem esconder o conteúdo
+        Image.new("RGB", (320, 200), (40, 60, 120)).save(self.captura)
+        px = self._rodar("--tela", "150,80,480,290", str(self.captura))[125:240, 215:390]  # sem o dedo do canto
+        brilho = px.mean(axis=2)
+        variacao = np.percentile(brilho, 98) - np.percentile(brilho, 2)
+        self.assertGreater(variacao, 3, "tela chapada, sem reflexo")
+        self.assertLess(variacao, 22, "reflexo forte demais")
+
     def test_cantos_fixos_trocam_o_que_nao_e_menta(self):
         # um quadro de parede (papel creme, não menta): os oito números são os cantos, na ordem do relógio
         px = self._rodar("--tela", "20,20,120,20,120,160,20,160", str(self.captura))
@@ -200,6 +221,49 @@ class TestTelas(unittest.TestCase):
         linha = px[:, 215, 240:400]  # uma linha na parte de baixo da tela, longe do canto coberto
         divisa = [float(np.interp(0, (l[:, 0] - l[:, 2]), np.arange(240, 400))) for l in linha]  # onde o azul vira vermelho
         self.assertLess(max(divisa) - min(divisa), 0.75, [round(v, 1) for v in divisa])
+
+    @unittest.skipUnless(shutil.which("ffmpeg"), "ffmpeg indisponível")
+    def test_gravacao_de_tela_anda_junto_com_a_cena(self):
+        # a captura pode ser um vídeo (gravação do sistema em uso): cada quadro da cena mostra o quadro da gravação
+        # daquele instante; quando a gravação acaba antes da cena, fica o último quadro
+        cena = self.pasta / "c%02d.png"
+        for i in range(24):
+            q = Image.new("RGB", QUADRO, FUNDO)
+            ImageDraw.Draw(q).polygon(TELA, fill=MENTA)
+            q.save(str(cena) % i)
+        video = self.pasta / "cena.mp4"
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-framerate", "24", "-i", str(cena), "-c:v", "libx264",
+                        "-crf", "1", "-pix_fmt", "yuv444p", str(video)], check=True)
+        tela = self.pasta / "t%02d.png"
+        for i in range(12):
+            Image.new("RGB", (320, 200), (220, 30, 30) if i < 6 else (30, 30, 220)).save(str(tela) % i)
+        gravacao = self.pasta / "gravacao.mp4"
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-framerate", "24", "-i", str(tela), "-c:v", "libx264",
+                        "-crf", "1", "-pix_fmt", "yuv444p", str(gravacao)], check=True)
+        saida = self.pasta / "saida.mp4"
+        r = subprocess.run([sys.executable, str(TELAS), str(video), str(saida), "--tela", "150,60,480,290", str(gravacao)],
+                           capture_output=True, text=True, timeout=120)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        bruto = subprocess.run(["ffmpeg", "-v", "error", "-i", str(saida), "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+                               capture_output=True, check=True).stdout
+        px = np.frombuffer(bruto, np.uint8).reshape(-1, QUADRO[1], QUADRO[0], 3).astype(int)
+        self.assertEqual(len(px), 24)
+        meio = px[:, 175, 310]
+        self.assertGreater(meio[2][0] - meio[2][2], 60, meio[2])    # começo: vermelho
+        self.assertGreater(meio[9][2] - meio[9][0], 60, meio[9])    # depois: azul
+        self.assertGreater(meio[22][2] - meio[22][0], 60, meio[22])  # gravação acabou: continua no último quadro
+
+    def test_gravacao_de_tela_numa_imagem_usa_o_primeiro_quadro(self):
+        if not shutil.which("ffmpeg"):
+            self.skipTest("ffmpeg indisponível")
+        tela = self.pasta / "t%02d.png"
+        for i in range(6):
+            Image.new("RGB", (320, 200), (220, 30, 30) if i < 3 else (30, 30, 220)).save(str(tela) % i)
+        gravacao = self.pasta / "gravacao.mp4"
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-framerate", "24", "-i", str(tela), "-c:v", "libx264",
+                        "-crf", "1", "-pix_fmt", "yuv444p", str(gravacao)], check=True)
+        px = self._rodar("--tela", "150,80,480,290", str(gravacao))
+        self.assertGreater(px[175, 310][0] - px[175, 310][2], 60, px[175, 310])
 
     def test_recusa_caixa_sem_tela_menta(self):
         r = subprocess.run([sys.executable, str(TELAS), str(self.quadro), str(self.pasta / "s.png"),
