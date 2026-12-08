@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+from tests.nomes_clientes import achar_nomes
 from tests.test_site import PLAYWRIGHT_OK, _Coletor
 
 PASTA_SITE = Path(__file__).resolve().parent.parent
@@ -53,9 +54,8 @@ class TestIngles(unittest.TestCase):
             self.assertNotIn(palavra, corpo)
 
     def test_clientes_descritos_pelo_tipo_sem_nome(self):
-        # Decisão: o portfólio não mostra nomes de clientes
-        # Lista removida do histórico: a verificação usa hashes (tests/nomes_clientes.py)
-        pass
+        # Decisão: o portfólio não mostra nomes de clientes (lista guardada só como hash)
+        self.assertEqual(achar_nomes(self.html), [])
 
 
 @unittest.skipUnless(PLAYWRIGHT_OK, "Playwright/Chromium indisponível")
