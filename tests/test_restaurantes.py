@@ -1,0 +1,148 @@
+"""Página para bares e restaurantes (restaurantes/index.html), feita em cima do caixa real."""
+
+import json
+import re
+import unittest
+from pathlib import Path
+from urllib.parse import parse_qs, urlparse
+
+from tests.nomes_clientes import achar_nomes
+from tests.test_site import PLAYWRIGHT_OK, _Coletor
+
+PASTA_SITE = Path(__file__).resolve().parent.parent
+PAGINA = PASTA_SITE / "restaurantes" / "index.html"
+URL = "https://n1ck0l.github.io/automacoes/restaurantes/"
+
+if PLAYWRIGHT_OK:
+    from playwright.sync_api import sync_playwright
+
+
+class TestRestaurantesEstatico(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.html = PAGINA.read_text(encoding="utf-8")
+        cls.doc = _Coletor()
+        cls.doc.feed(cls.html)
+
+    def test_idioma_canonical_e_dados_estruturados(self):
+        self.assertIn('<html lang="pt-BR">', self.html)
+        canonical = [lk["href"] for lk in self.doc.links if lk.get("rel") == "canonical"]
+        self.assertEqual(canonical, [URL])
+        self.assertEqual(json.loads(self.doc.scripts[0])["url"], URL)
+
+    def test_atende_todo_o_brasil(self):
+        # a página serve restaurantes de qualquer cidade, não só de Aracaju
+        selo = re.search(r'<p class="selo[^"]*">(.*?)</p>', self.html).group(1)
+        self.assertIn("todo o Brasil", selo)
+        descricao = re.search(r'<meta name="description"\s+content="([^"]*)"', self.html).group(1)
+        self.assertIn("todo o Brasil", descricao)
+
+    def test_sem_nomes_de_clientes(self):
+        self.assertEqual(achar_nomes(self.html), [])
+
+    def test_sem_preco_nem_numero_inventado(self):
+        # preço e resultados só entram quando o Nickolas passar os valores reais
+        self.assertNotIn("R$", self.html)
+        self.assertNotRegex(self.html, r"\d+\s?%")
+
+    def test_ids_unicos_e_ancoras_existem(self):
+        repetidos = {i for i in self.doc.ids if self.doc.ids.count(i) > 1}
+        self.assertEqual(repetidos, set())
+        for alvo in re.findall(r'href="#([^"]+)"', self.html):
+            self.assertIn(alvo, self.doc.ids, alvo)
+
+    def test_arquivos_relativos_existem(self):
+        caminhos = re.findall(r'(?:href|src)="(?!https?:|data:|#|mailto:)([^"?#]*)"', self.html)
+        self.assertTrue(caminhos)
+        for caminho in caminhos:
+            alvo = (PAGINA.parent / caminho).resolve()
+            if caminho.endswith("/"):
+                alvo = alvo / "index.html"
+            self.assertTrue(alvo.is_file(), caminho)
+
+    def test_mostra_as_capturas_reais_do_caixa(self):
+        for captura in ("restaurante-1.webp", "restaurante-2.webp"):
+            self.assertIn(f'src="../assets/projetos/{captura}"', self.html)
+
+    def test_pagina_principal_aponta_para_restaurantes(self):
+        raiz = (PASTA_SITE / "index.html").read_text(encoding="utf-8")
+        self.assertIn('href="restaurantes/"', raiz)
+
+
+@unittest.skipUnless(PLAYWRIGHT_OK, "Playwright/Chromium indisponível")
+class TestRestaurantesNavegador(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls._pw = sync_playwright().start()
+        cls.navegador = cls._pw.chromium.launch()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.navegador.close()
+        cls._pw.stop()
+
+    def _abrir(self, largura=1280):
+        pagina = self.navegador.new_page(viewport={"width": largura, "height": 900})
+        externas, erros = [], []
+
+        def rota(route):
+            if route.request.url.startswith("file:"):
+                route.continue_()
+            else:
+                externas.append(route.request.url)
+                route.abort()
+
+        pagina.route("**/*", rota)
+        pagina.on("pageerror", lambda e: erros.append(str(e)))
+        pagina.goto(PAGINA.resolve().as_uri())
+        pagina.wait_for_load_state("load")
+        self.addCleanup(pagina.close)
+        return pagina, externas, erros
+
+    def test_sem_requisicao_externa_e_sem_erro_js(self):
+        pagina, externas, erros = self._abrir()
+        pagina.wait_for_timeout(300)
+        self.assertEqual(externas, [])
+        self.assertEqual(erros, [])
+        self.assertTrue(pagina.evaluate("document.fonts.check('16px Inter')"))
+
+    def test_whatsapp_fala_do_caixa(self):
+        pagina, _, _ = self._abrir()
+        hrefs = pagina.eval_on_selector_all(".js-whatsapp", "els => els.map(e => e.href)")
+        self.assertGreaterEqual(len(hrefs), 3)  # topo, contato e botão fixo
+        for href in hrefs:
+            url = urlparse(href)
+            self.assertEqual(url.netloc + url.path, "wa.me/5579981677954")
+            texto = parse_qs(url.query)["text"][0]
+            self.assertTrue(texto.startswith("Olá, Nickolas"), texto)
+            self.assertIn("restaurante", texto)
+
+    def test_menu_cabe_no_celular(self):
+        pagina, _, _ = self._abrir(largura=375)
+        self.assertLessEqual(pagina.evaluate(
+            "(() => { const n = document.querySelector('.pilula'); return n.scrollWidth - n.clientWidth })()"), 0)
+
+    def test_capturas_carregam(self):
+        pagina, _, _ = self._abrir()
+        pagina.evaluate("document.getElementById('como-funciona').scrollIntoView()")
+        pagina.wait_for_timeout(500)
+        self.assertTrue(pagina.evaluate(
+            "[...document.querySelectorAll('.moldura img')].every(i => i.complete && i.naturalWidth > 0)"))
+
+    def test_sem_rolagem_horizontal_em_320px(self):
+        pagina, _, _ = self._abrir(largura=320)
+        self.assertLessEqual(pagina.evaluate("document.documentElement.scrollWidth"), 320)
+
+    def test_sem_js_tudo_visivel(self):
+        contexto = self.navegador.new_context(java_script_enabled=False)
+        self.addCleanup(contexto.close)
+        pagina = contexto.new_page()
+        pagina.goto(PAGINA.resolve().as_uri())
+        opacidades = pagina.evaluate(
+            "[...document.querySelectorAll('.revela, .acende, .moldura')].map(e => getComputedStyle(e).opacity)")
+        self.assertTrue(opacidades)
+        self.assertEqual(set(opacidades), {"1"})
+
+
+if __name__ == "__main__":
+    unittest.main()

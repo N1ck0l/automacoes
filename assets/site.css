@@ -125,6 +125,7 @@ a { color: inherit; }
   z-index: 50;
   display: flex;
   gap: 2px;
+  width: max-content; /* sem isso, left: 50% limita a pílula à metade da tela */
   max-width: calc(100vw - 20px);
   overflow-x: auto;
   scrollbar-width: none;
@@ -451,6 +452,10 @@ p { margin: 0; }
 .sobre-fatos li { padding: 20px; border-radius: var(--raio); background: #fff; border: 1px solid var(--linha); display: flex; flex-direction: column; gap: 6px; }
 .sobre-fatos strong { font: 800 clamp(28px, 3.4vw, 40px)/1 var(--fonte-titulo); letter-spacing: -.03em; color: var(--menta-escura); }
 .sobre-fatos span { color: var(--suave); font-size: 15px; line-height: 1.4; }
+
+/* ---------- Topo com capturas (páginas por tipo de negócio) ---------- */
+.hero-capturas { align-items: center; padding: 40px 0; }
+.hero-capturas .vitrine-midia { width: 100%; }
 
 /* ---------- Chamadas para o WhatsApp ---------- */
 .parecido {

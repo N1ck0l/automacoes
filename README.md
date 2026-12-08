@@ -12,8 +12,9 @@ privado separado.
 | `/` | `index.html` | Empresas do Brasil: todos os serviços, projetos, história e contato |
 | `/en/` | `en/index.html` | Clientes de fora (Upwork, Contra), mesmo conteúdo em inglês |
 | `/clinicas/` | `clinicas/index.html` | Demonstração para clínicas, com preços e simulação do atendimento |
+| `/restaurantes/` | `restaurantes/index.html` | Caixa para bares e restaurantes, feito a partir do caixa em uso num bar de praia |
 
-`/` e `/en/` usam o mesmo visual e as mesmas animações, em `assets/`.
+`/`, `/en/` e `/restaurantes/` usam o mesmo visual e as mesmas animações, em `assets/`.
 A página de clínicas é independente (CSS e JS no próprio arquivo).
 
 ## Links antigos de clínicas
@@ -38,7 +39,7 @@ Na página de clínicas:
 | `fonts/` | Inter, JetBrains Mono, Plus Jakarta Sans e Instrument Serif (itálico), hospedadas aqui |
 | `og-image.png`, `apple-touch-icon.png` | Prévia ao compartilhar e ícone da tela inicial |
 | `demonstracao.pdf` | PDF baixado na página de clínicas |
-| `tests/` | Testes das três páginas, das animações e das capturas |
+| `tests/` | Testes das páginas, das animações e das capturas |
 
 ## Animações
 
