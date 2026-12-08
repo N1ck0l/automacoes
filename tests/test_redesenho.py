@@ -275,6 +275,26 @@ class TestRedesenhoNavegador(unittest.TestCase):
             self.assertTrue(opacidades, arquivo.parent.name)
             self.assertGreaterEqual(min(opacidades), 0.5, arquivo.parent.name)
 
+    def test_ao_abrir_so_baixa_o_poster_do_topo(self):
+        for arquivo in PAGINAS:
+            for largura, altura, esperado in ((390, 844, "topo-celular-poster.webp"), (1440, 900, "topo-poster.webp")):
+                contexto = self.navegador.new_context(viewport={"width": largura, "height": altura}, device_scale_factor=1)
+                self.addCleanup(contexto.close)
+                pagina = contexto.new_page()
+                pedidos = []
+                pagina.on("request", lambda r: pedidos.append(r.url.rsplit("/", 1)[-1]) if r.url.endswith("-poster.webp") else None)
+                pagina.route("**/*", lambda r: r.continue_() if r.request.url.startswith("file:") else r.abort())
+                pagina.goto(arquivo.resolve().as_uri())
+                pagina.wait_for_load_state("load")
+                pagina.wait_for_timeout(300)
+                nome = f"{arquivo.parent.name} {largura}px: {pedidos}"
+                self.assertEqual(pedidos[0], esperado, nome)
+                outro_topo = {"topo-poster.webp", "topo-celular-poster.webp"} - {esperado}
+                self.assertFalse(outro_topo & set(pedidos), nome)
+                # o navegador adianta imagens preguiçosas a até ~2.500 px da tela; o resto da página espera a rolagem
+                for longe in ("placas-poster.webp", "contato-poster.webp"):
+                    self.assertNotIn(longe, pedidos, nome)
+
     def test_texto_do_topo_legivel(self):
         for arquivo in PAGINAS:
             pagina = self._abrir(arquivo)

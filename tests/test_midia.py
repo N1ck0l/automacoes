@@ -32,7 +32,8 @@ AVISO_IA = {
     "index.html": "As cenas de ambientação foram geradas por IA. As telas dos sistemas são capturas reais.",
     "en": "Background scenes are AI-generated. System screens are real captures.",
 }
-ATRIBUTOS_VIDEO = ("muted", "loop", "playsinline", "width", "height", "poster", "data-mp4", "data-webm")
+# o pôster é um <img class="cena-poster"> atrás do vídeo: o atributo poster do <video> não tem carregamento preguiçoso
+ATRIBUTOS_VIDEO = ("muted", "loop", "playsinline", "width", "height", "data-mp4", "data-webm")
 
 if PLAYWRIGHT_OK:
     from playwright.sync_api import sync_playwright
@@ -43,11 +44,11 @@ def _arquivos(pasta, *extensoes):
 
 
 class _Videos(HTMLParser):
-    """Junta cada <video> e diz se ele está dentro de um <figure class="cena">."""
+    """Junta cada <video> e diz se ele está dentro de um <figure class="cena">; guarda o pôster de cada cena."""
 
     def __init__(self):
         super().__init__()
-        self.videos, self._figuras = [], []
+        self.videos, self.posteres, self._figuras = [], [], []
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
@@ -55,6 +56,8 @@ class _Videos(HTMLParser):
             self._figuras.append("cena" in (a.get("class") or "").split())
         elif tag == "video":
             self.videos.append((a, bool(self._figuras and self._figuras[-1])))
+        elif tag == "img" and "cena-poster" in (a.get("class") or "").split():
+            self.posteres.append(a)
 
     def handle_endtag(self, tag):
         if tag == "figure" and self._figuras:
@@ -62,9 +65,13 @@ class _Videos(HTMLParser):
 
 
 def _videos_da_pagina(pagina):
+    return _documento(pagina).videos
+
+
+def _documento(pagina):
     doc = _Videos()
     doc.feed(pagina.read_text(encoding="utf-8"))
-    return doc.videos
+    return doc
 
 
 class TestOrcamento(unittest.TestCase):
@@ -100,9 +107,31 @@ class TestMarcacao(unittest.TestCase):
                 self.assertEqual(atributos.get("preload"), "none", nome)
                 self.assertNotIn("autoplay", atributos, nome)
                 self.assertNotIn("src", atributos, nome)
-                for chave in ("poster", "data-mp4", "data-webm", "data-mp4-celular"):
+                self.assertNotIn("poster", atributos, nome)
+                for chave in ("data-mp4", "data-webm", "data-mp4-celular"):
                     if chave in atributos:
                         self.assertTrue((pagina.parent / atributos[chave]).is_file(), f"{nome}: {atributos[chave]}")
+
+    def test_cada_cena_tem_poster_em_img(self):
+        for pagina in PAGINAS:
+            doc = _documento(pagina)
+            self.assertEqual(len(doc.posteres), len(doc.videos), pagina.parent.name)
+            for img, (video, _) in zip(doc.posteres, doc.videos):
+                cena = Path(video["data-mp4"]).stem
+                self.assertTrue(img["src"].endswith(f"assets/cenas/{cena}-poster.webp"), img["src"])
+                self.assertTrue((pagina.parent / img["src"]).is_file(), img["src"])
+                self.assertEqual(img.get("alt"), "", img["src"])  # a cena é ambientação; quem lê a tela pula
+                self.assertEqual((img.get("width"), img.get("height")), (video["width"], video["height"]), img["src"])
+
+    def test_so_o_poster_do_topo_carrega_na_hora(self):
+        for pagina in PAGINAS:
+            topo, *resto = _documento(pagina).posteres
+            self.assertEqual(topo.get("fetchpriority"), "high", pagina.parent.name)
+            self.assertNotIn("loading", topo, pagina.parent.name)
+            self.assertIn("topo-celular-poster.webp 720w", topo.get("srcset", ""), pagina.parent.name)
+            self.assertIn("topo-poster.webp 1600w", topo.get("srcset", ""), pagina.parent.name)
+            for img in resto:
+                self.assertEqual(img.get("loading"), "lazy", img["src"])
 
     def test_mesmas_cenas_nas_duas_paginas(self):
         def cenas(pagina):

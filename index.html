@@ -35,7 +35,8 @@
   <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/instrument-serif-italic-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/cenas/topo-poster.webp" as="image" type="image/webp" fetchpriority="high">
+  <link rel="preload" href="assets/cenas/topo-poster.webp" as="image" type="image/webp" fetchpriority="high"
+        imagesrcset="assets/cenas/topo-celular-poster.webp 720w, assets/cenas/topo-poster.webp 1600w" imagesizes="100vw">
   <link rel="stylesheet" href="assets/site.css">
   <script type="application/ld+json">
 {
@@ -67,8 +68,10 @@
   <main id="conteudo" class="pagina-cenas">
     <section class="hero hero-filme" id="topo" aria-labelledby="titulo">
       <figure class="cena hero-cena">
+        <img class="cena-poster" src="assets/cenas/topo-poster.webp" srcset="assets/cenas/topo-celular-poster.webp 720w, assets/cenas/topo-poster.webp 1600w" sizes="100vw"
+             alt="" width="1600" height="900" fetchpriority="high">
         <video muted loop playsinline preload="none" aria-hidden="true" width="1600" height="900"
-               poster="assets/cenas/topo-poster.webp" data-webm="assets/video/topo.webm" data-mp4="assets/video/topo.mp4"
+               data-webm="assets/video/topo.webm" data-mp4="assets/video/topo.mp4"
                data-mp4-celular="assets/video/topo-celular.mp4"></video>
       </figure>
       <div class="hero-veu" aria-hidden="true"></div>
@@ -186,8 +189,9 @@
 
         <article class="caso revela" data-entra="abre" data-projeto="clinica-imagem">
           <figure class="cena caso-cena">
+              <img class="cena-poster" src="assets/cenas/clinica-imagem-poster.webp" alt="" width="1280" height="720" loading="lazy" decoding="async">
               <video muted loop playsinline preload="none" aria-hidden="true" width="1280" height="720"
-                     poster="assets/cenas/clinica-imagem-poster.webp" data-webm="assets/video/clinica-imagem.webm" data-mp4="assets/video/clinica-imagem.mp4"></video>
+                     data-webm="assets/video/clinica-imagem.webm" data-mp4="assets/video/clinica-imagem.mp4"></video>
           </figure>
           <div class="caso-texto">
             <span class="caso-tag vivo">Em produção · Clínica de diagnóstico por imagem</span>
@@ -229,8 +233,9 @@
           <li class="vitrine" data-projeto="restaurante">
             <div class="vitrine-midia">
             <figure class="cena">
+              <img class="cena-poster" src="assets/cenas/restaurante-poster.webp" alt="" width="1280" height="720" loading="lazy" decoding="async">
               <video muted loop playsinline preload="none" aria-hidden="true" width="1280" height="720"
-                     poster="assets/cenas/restaurante-poster.webp" data-webm="assets/video/restaurante.webm" data-mp4="assets/video/restaurante.mp4"></video>
+                     data-webm="assets/video/restaurante.webm" data-mp4="assets/video/restaurante.mp4"></video>
             </figure>
               <div class="capturas">
                 <a class="ampliavel" href="assets/projetos/restaurante-1.webp"><span class="so-leitor">Ampliar: </span><figure class="moldura moldura-navegador"><img src="assets/projetos/restaurante-1.webp" alt="Mapa de mesas do caixa, com o valor e o garçom de cada mesa" width="1440" height="712" loading="lazy" decoding="async"></figure></a>
@@ -249,8 +254,9 @@
           <li class="vitrine" data-projeto="estudos">
             <div class="vitrine-midia">
             <figure class="cena">
+              <img class="cena-poster" src="assets/cenas/estudos-poster.webp" alt="" width="1280" height="720" loading="lazy" decoding="async">
               <video muted loop playsinline preload="none" aria-hidden="true" width="1280" height="720"
-                     poster="assets/cenas/estudos-poster.webp" data-webm="assets/video/estudos.webm" data-mp4="assets/video/estudos.mp4"></video>
+                     data-webm="assets/video/estudos.webm" data-mp4="assets/video/estudos.mp4"></video>
             </figure>
               <div class="capturas">
                 <a class="ampliavel" href="assets/projetos/estudos-1.webp"><span class="so-leitor">Ampliar: </span><figure class="moldura moldura-navegador"><img src="assets/projetos/estudos-1.webp" alt="Questão do ENEM com competência, habilidade e dificuldade" width="1440" height="900" loading="lazy" decoding="async"></figure></a>
@@ -268,8 +274,9 @@
           <li class="vitrine" data-projeto="estrelas">
             <div class="vitrine-midia">
             <figure class="cena">
+              <img class="cena-poster" src="assets/cenas/estrelas-poster.webp" alt="" width="1280" height="720" loading="lazy" decoding="async">
               <video muted loop playsinline preload="none" aria-hidden="true" width="1280" height="720"
-                     poster="assets/cenas/estrelas-poster.webp" data-webm="assets/video/estrelas.webm" data-mp4="assets/video/estrelas.mp4"></video>
+                     data-webm="assets/video/estrelas.webm" data-mp4="assets/video/estrelas.mp4"></video>
             </figure>
               <div class="capturas">
                 <a class="ampliavel" href="assets/projetos/estrelas-1.webp"><span class="so-leitor">Ampliar: </span><figure class="moldura moldura-navegador"><img src="assets/projetos/estrelas-1.webp" alt="Página inicial da loja de certificados de estrelas" width="1440" height="900" loading="lazy" decoding="async"></figure></a>
@@ -287,8 +294,9 @@
           <li class="vitrine" data-projeto="psicologas">
             <div class="vitrine-midia">
             <figure class="cena">
+              <img class="cena-poster" src="assets/cenas/psicologas-poster.webp" alt="" width="1120" height="630" loading="lazy" decoding="async">
               <video muted loop playsinline preload="none" aria-hidden="true" width="1120" height="630"
-                     poster="assets/cenas/psicologas-poster.webp" data-webm="assets/video/psicologas.webm" data-mp4="assets/video/psicologas.mp4"></video>
+                     data-webm="assets/video/psicologas.webm" data-mp4="assets/video/psicologas.mp4"></video>
             </figure>
               <div class="capturas">
                 <a class="ampliavel" href="assets/projetos/psicologas-1.webp"><span class="so-leitor">Ampliar: </span><figure class="moldura moldura-navegador"><img src="assets/projetos/psicologas-1.webp" alt="Site de psicóloga no computador, com nome e foto desfocados" width="1440" height="900" loading="lazy" decoding="async"></figure></a>
@@ -308,8 +316,9 @@
         <ul class="projetos">
           <li class="projeto revela" data-entra="escala" data-projeto="triagem">
             <figure class="cena">
+              <img class="cena-poster" src="assets/cenas/triagem-poster.webp" alt="" width="1280" height="720" loading="lazy" decoding="async">
               <video muted loop playsinline preload="none" aria-hidden="true" width="1280" height="720"
-                     poster="assets/cenas/triagem-poster.webp" data-webm="assets/video/triagem.webm" data-mp4="assets/video/triagem.mp4"></video>
+                     data-webm="assets/video/triagem.webm" data-mp4="assets/video/triagem.mp4"></video>
             </figure>
             <p class="projeto-tipo"><span class="vivo">Em produção</span><span>Clínica médica</span></p>
             <h3>Triagem de pacientes no WhatsApp e nota fiscal</h3>
@@ -319,8 +328,9 @@
           </li>
           <li class="projeto revela" data-entra="escala" data-projeto="placas">
             <figure class="cena">
+              <img class="cena-poster" src="assets/cenas/placas-poster.webp" alt="" width="720" height="720" loading="lazy" decoding="async">
               <video muted loop playsinline preload="none" aria-hidden="true" width="720" height="720"
-                     poster="assets/cenas/placas-poster.webp" data-webm="assets/video/placas.webm" data-mp4="assets/video/placas.mp4"></video>
+                     data-webm="assets/video/placas.webm" data-mp4="assets/video/placas.mp4"></video>
             </figure>
             <p class="projeto-tipo"><span class="vivo">Em produção</span><span>Placas NFC/QR</span></p>
             <h3>Links dinâmicos para placas impressas</h3>
@@ -453,8 +463,9 @@
 
     <section class="contato" id="contato" aria-labelledby="t-contato">
       <figure class="cena contato-cena">
+        <img class="cena-poster" src="assets/cenas/contato-poster.webp" alt="" width="1280" height="720" loading="lazy" decoding="async">
         <video muted loop playsinline preload="none" aria-hidden="true" width="1280" height="720"
-               poster="assets/cenas/contato-poster.webp" data-webm="assets/video/contato.webm" data-mp4="assets/video/contato.mp4"></video>
+               data-webm="assets/video/contato.webm" data-mp4="assets/video/contato.mp4"></video>
       </figure>
       <div class="contato-veu" aria-hidden="true"></div>
       <div class="container">

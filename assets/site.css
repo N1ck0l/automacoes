@@ -282,10 +282,13 @@ a { color: inherit; }
 .js .moldura.visivel { opacity: 1; transform: none; }
 
 /* ---------- Cenas em vídeo ---------- */
-/* <figure class="cena"><video muted loop playsinline preload="none" width height poster data-mp4 data-webm>.
+/* <figure class="cena"><img class="cena-poster"><video muted loop playsinline preload="none" width height data-mp4 data-webm>.
+   O pôster é um <img> atrás do vídeo (o atributo poster do <video> não espera a rolagem: com ele, todos os pôsteres
+   baixavam ao abrir a página). O vídeo sem quadro é transparente, então o pôster aparece até ele tocar.
    A proporção vem de width/height, então nada muda de lugar quando o vídeo chega. Quem liga é iniciarCenas(). */
 .cena { margin: 0; position: relative; max-width: 1280px; border-radius: var(--raio); overflow: hidden; background: var(--tinta-2); }
-.cena video { display: block; width: 100%; height: auto; object-fit: cover; }
+.cena video { position: relative; z-index: 1; display: block; width: 100%; height: auto; object-fit: cover; }
+.cena .cena-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 
 /* ---------- Movimento reduzido: tudo no estado final ---------- */
 @media (prefers-reduced-motion: reduce) {
@@ -697,6 +700,7 @@ dialog.ampliar .fechar:hover { background: var(--menta); color: var(--tinta); }
 /* Cartões menores com cena */
 .projeto .cena { margin: -8px -8px 4px; border-radius: 16px; }
 .projeto .cena video { aspect-ratio: 4 / 3; height: auto; object-position: 50% 45%; }
+.projeto .cena .cena-poster { object-position: 50% 45%; }
 
 /* Sobre: a foto grande vem para cá */
 .foto-sobre {
