@@ -203,8 +203,27 @@ def compor(quadro, telas, quads):
             sombra = np.clip((luz / max(referencia, 1)) ** 0.6, 0.6, 1.1)[..., None]
             conteudo = conteudo * np.clip(referencia / 255, 0.65, 0.86) * sombra
         alfa = alfa[..., None]
-        px = px * (1 - alfa) + conteudo * alfa
+        novo = px * (1 - alfa) + conteudo * alfa
+        if len(caixa) == 4:
+            novo = sem_fio_menta(px, novo, conteudo, alfa, so_caixa > 0.5, quad)
+        px = novo
     return np.clip(px + 0.5, 0, 255).astype(np.uint8)
+
+
+def sem_fio_menta(px, novo, conteudo, alfa, tela, quad):
+    """Na borda da tela, o pixel da foto é uma mistura de moldura com menta, escura demais para a máscara pegar
+    inteira: sobra um fio esverdeado, que aparece em volta de uma captura escura. Aqui o tanto de menta de cada
+    pixel da borda (medido pelo verde, não pelo brilho) sai e dá lugar ao mesmo tanto de captura."""
+    menta = np.median(px[tela], axis=0)
+    verde_da_tela = max(min(menta[1] - menta[0], menta[1] - menta[2] + 15), 1)
+    verde = np.minimum(px[..., 1] - px[..., 0], px[..., 1] - px[..., 2] + 15)
+    parte = np.clip(verde / verde_da_tela, 0, 1)[..., None]
+    borda = Image.new("L", (px.shape[1], px.shape[0]), 0)
+    centro = quad.mean(axis=0)
+    ImageDraw.Draw(borda).polygon([tuple(p) for p in quad + np.sign(quad - centro) * 1.5], fill=255)
+    onde = (np.asarray(borda)[..., None] > 0) & (parte > alfa)
+    limpo = np.clip(px - parte * menta, 0, None) + parte * conteudo
+    return np.where(onde, limpo, novo)
 
 
 def ler_argumentos():

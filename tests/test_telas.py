@@ -10,7 +10,7 @@ from pathlib import Path
 TELAS = Path(__file__).resolve().parent.parent / "ferramentas" / "telas.py"
 try:
     import numpy as np
-    from PIL import Image, ImageDraw
+    from PIL import Image, ImageDraw, ImageFilter
     DEPENDENCIAS = True
 except ImportError:
     DEPENDENCIAS = False
@@ -59,6 +59,20 @@ class TestTelas(unittest.TestCase):
         r, g, b = px[..., 0], px[..., 1], px[..., 2]
         sobra = ((g - r > 20) & (g > 150)).sum()
         self.assertLess(sobra, 15, f"{sobra} pixels menta sobrando")
+
+    def test_tela_escura_nao_deixa_fio_menta_na_borda(self):
+        # numa foto, a borda da tela é uma mistura de moldura preta com menta; com uma captura escura por cima,
+        # essa mistura não pode sobrar como um fio esverdeado em volta da tela
+        quadro = Image.new("RGB", QUADRO, FUNDO)
+        desenho = ImageDraw.Draw(quadro)
+        desenho.polygon([(188, 88), (452, 98), (442, 272), (178, 262)], fill=(20, 20, 20))  # a moldura do aparelho
+        desenho.polygon(TELA, fill=MENTA)
+        quadro.filter(ImageFilter.GaussianBlur(1.3)).save(self.quadro)
+        Image.new("RGB", (320, 200), (40, 20, 60)).save(self.captura)
+        px = self._rodar("--tela", "150,80,480,290", str(self.captura))
+        r, g = px[..., 0], px[..., 1]
+        sobra = (g - r > 8).sum()
+        self.assertLess(sobra, 10, f"{sobra} pixels esverdeados em volta da tela")
 
     def test_captura_grande_numa_tela_pequena_nao_serrilha(self):
         # texto miúdo (listras de 1 px) encolhido muitas vezes: precisa virar um cinza liso, não um padrão de riscos
