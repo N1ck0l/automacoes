@@ -742,6 +742,10 @@ dialog.ampliar .fechar:hover { background: var(--menta); color: var(--tinta); }
 .projeto .cena { margin: -8px -8px 4px; border-radius: 16px; }
 .projeto .cena video { aspect-ratio: 4 / 3; height: auto; object-position: 50% 45%; }
 .projeto .cena .cena-poster { object-position: 50% 45%; }
+/* cartão sem vídeo: uma foto parada no mesmo formato das cenas vizinhas */
+.projeto .cena .cena-foto { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
+/* a linha do tipo tem a altura da etiqueta "Em produção" mesmo sem ela: os títulos dos cartões ficam na mesma linha */
+.projetos .projeto-tipo { min-height: 24.8px; }
 
 /* Sobre: a foto grande vem para cá */
 .foto-sobre {

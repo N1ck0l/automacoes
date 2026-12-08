@@ -90,6 +90,30 @@ class TestCinema(unittest.TestCase):
             self.assertEqual(computador[0], computador[1], arquivo.parent.name)
             self.assertLess(float(computador[0].split("%")[0]), 50, arquivo.parent.name)
 
+    def test_cartao_das_lojas_tem_foto_do_tamanho_das_cenas_vizinhas(self):
+        # o cartão das lojas não tem vídeo, mas não fica só no texto ao lado de dois cartões com cena: leva uma foto
+        # parada, com descrição, no mesmo formato das cenas vizinhas, para os títulos ficarem na mesma linha
+        medidas = """() => {
+            const caixa = s => document.querySelector(s).getBoundingClientRect();
+            const foto = document.querySelector('[data-projeto="lojas"] .cena img');
+            return foto && {
+                carregou: foto.complete && foto.naturalWidth > 0, descricao: foto.alt, preguica: foto.loading,
+                foto: caixa('[data-projeto="lojas"] .cena').height, vizinha: caixa('[data-projeto="triagem"] .cena').height,
+                titulo: caixa('[data-projeto="lojas"] h3').top, titulo_vizinho: caixa('[data-projeto="placas"] h3').top,
+            };
+        }"""
+        for arquivo in PAGINAS:
+            pagina = self._abrir(arquivo)
+            self._centro(pagina, '[data-projeto="lojas"]')
+            pagina.wait_for_timeout(600)
+            m = pagina.evaluate(medidas)
+            self.assertIsNotNone(m, f"{arquivo.parent.name}: cartão das lojas sem foto")
+            self.assertTrue(m["carregou"], arquivo.parent.name)
+            self.assertGreater(len(m["descricao"]), 30, arquivo.parent.name)
+            self.assertEqual(m["preguica"], "lazy", arquivo.parent.name)
+            self.assertAlmostEqual(m["foto"], m["vizinha"], delta=2, msg=arquivo.parent.name)
+            self.assertAlmostEqual(m["titulo"], m["titulo_vizinho"], delta=2, msg=arquivo.parent.name)
+
     def test_cena_do_caso_cresce_com_a_rolagem(self):
         escala = "() => new DOMMatrix(getComputedStyle(document.querySelector('.caso-cena')).transform === 'none' ? undefined : getComputedStyle(document.querySelector('.caso-cena')).transform).a * (parseFloat(getComputedStyle(document.querySelector('.caso-cena')).scale) || 1)"
         for arquivo in PAGINAS:
