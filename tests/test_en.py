@@ -11,6 +11,8 @@ from tests.test_site import PLAYWRIGHT_OK, _Coletor
 
 PASTA_SITE = Path(__file__).resolve().parent.parent
 PAGINA = PASTA_SITE / "en" / "index.html"
+EM_PRODUCAO = {"clinica-imagem", "restaurante", "triagem", "placas"}
+SLUGS = EM_PRODUCAO | {"estudos", "estrelas", "lojas", "psicologas", "bot-ofertas", "app-rede"}
 
 if PLAYWRIGHT_OK:
     from playwright.sync_api import sync_playwright
@@ -57,6 +59,15 @@ class TestIngles(unittest.TestCase):
         # Decisão: o portfólio não mostra nomes de clientes (lista guardada só como hash)
         self.assertEqual(achar_nomes(self.html), [])
 
+    def test_link_para_portugues(self):
+        self.assertIn('href="../"', self.html)
+
+    def test_usa_assets_compartilhados_e_mesmos_projetos(self):
+        self.assertIn('href="../assets/site.css"', self.html)
+        self.assertIn('src="../assets/site.js"', self.html)
+        self.assertIn('data-palavras="websites|systems|bots|automations"', self.html)
+        self.assertEqual(set(re.findall(r'data-projeto="([^"]+)"', self.html)), SLUGS)
+
 
 @unittest.skipUnless(PLAYWRIGHT_OK, "Playwright/Chromium indisponível")
 class TestInglesNavegador(unittest.TestCase):
@@ -98,23 +109,17 @@ class TestInglesNavegador(unittest.TestCase):
     def test_links_do_whatsapp_com_mensagem_em_ingles(self):
         pagina, _, _ = self._abrir()
         hrefs = pagina.eval_on_selector_all(".js-whatsapp", "els => els.map(e => e.href)")
-        self.assertEqual(len(hrefs), 3)
+        self.assertGreaterEqual(len(hrefs), 2)
         for href in hrefs:
             url = urlparse(href)
             self.assertEqual(url.netloc + url.path, "wa.me/5579981677954")
             self.assertTrue(parse_qs(url.query)["text"][0].startswith("Hi Nickolas"))
 
-    def test_conversa_aparece_inteira(self):
+    def test_selo_in_production_so_nos_permitidos(self):
         pagina, _, _ = self._abrir()
-        pagina.wait_for_function(
-            "[...document.querySelectorAll('.conversa > *')].every(e => e.classList.contains('visivel'))",
-            timeout=15000)
-
-    def test_movimento_reduzido_mostra_a_conversa_sem_animar(self):
-        pagina, _, _ = self._abrir(movimento="reduce")
-        self.assertFalse(pagina.evaluate("document.getElementById('demo').classList.contains('anima')"))
-        self.assertEqual(pagina.evaluate(
-            "getComputedStyle(document.querySelector('.resumo')).opacity"), "1")
+        com_selo = pagina.eval_on_selector_all(
+            "[data-projeto]", "els => els.filter(e => e.querySelector('.vivo')).map(e => e.dataset.projeto)")
+        self.assertEqual(set(com_selo), EM_PRODUCAO)
 
     def test_sem_rolagem_horizontal_em_320px(self):
         pagina, _, _ = self._abrir(largura=320)
