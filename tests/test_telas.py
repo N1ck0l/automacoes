@@ -59,6 +59,18 @@ class TestTelas(unittest.TestCase):
         sobra = ((g - r > 20) & (g > 150)).sum()
         self.assertLess(sobra, 15, f"{sobra} pixels menta sobrando")
 
+    def test_captura_grande_numa_tela_pequena_nao_serrilha(self):
+        # texto miúdo (listras de 1 px) encolhido muitas vezes: precisa virar um cinza liso, não um padrão de riscos
+        listrada = Image.new("L", (1440, 900), 255)
+        d = ImageDraw.Draw(listrada)
+        for y in range(0, 900, 2):
+            d.line([(0, y), (1440, y)], fill=0)
+        for x in range(0, 1440, 3):
+            d.line([(x, 0), (x, 900)], fill=0)
+        listrada.convert("RGB").save(self.captura)
+        px = self._rodar("--tela", "150,80,480,290", str(self.captura))[140:220, 240:380]
+        self.assertLess(px.std(), 12, "a captura encolhida ficou serrilhada")
+
     def test_fora_da_tela_nada_muda(self):
         px = self._rodar("--tela", "150,80,480,290", str(self.captura))
         for y, x in ((20, 20), (330, 600), (175, 100)):

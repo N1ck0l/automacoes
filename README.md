@@ -66,7 +66,8 @@ sem rosto em foco, câmera parada e volta sem emenda. As telas dos sistemas são
 sempre capturas reais: o `telas.py` acha a tela menta em cada quadro e encaixa a
 captura em perspectiva (a triagem usa a simulação de `/clinicas/`; o totem da clínica e o painel das placas
 são as telas reais dos repositórios privados, com logo e nome do cliente desfocados e dados de exemplo); celular sem
-captura que sirva fica com a tela apagada. Depois, o vídeo passa pelo `codificar.sh`. O rodapé avisa isso em toda página que usa uma cena.
+captura que sirva fica com a tela apagada. Tela pequena na cena recebe um recorte aproximado do sistema
+(`midia-bruta/telas/caixa-*-perto.png`), não a tela inteira encolhida: letra miúda vira rabisco. Depois, o vídeo passa pelo `codificar.sh`. O rodapé avisa isso em toda página que usa uma cena.
 
 Toda cena passa pelo mesmo tratamento de cor (`VISUAL` no `codificar.sh`): menos
 saturação, meios-tons puxando para o verde-menta e cantos mais escuros. As imagens

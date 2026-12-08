@@ -137,6 +137,13 @@ def compor(quadro, telas, quads):
             conteudo = px * 0.1 + np.array([6, 9, 8])  # tela desligada: escura, com o mesmo reflexo
             alfa = np.asarray(mascara, float) / 255
         else:
+            # a perspectiva amostra pixel a pixel: encolher muitas vezes direto serrilha o texto. Antes, a captura
+            # desce (com filtro) para perto do tamanho que a tela tem na cena; a perspectiva só termina o serviço.
+            lado = max(np.hypot(*(quad[(i + 1) % 4] - quad[i])) for i in range(4))
+            if max(captura.size) > 1.2 * lado:
+                escala = 1.2 * lado / max(captura.size)
+                captura = captura.resize((max(1, round(captura.width * escala)), max(1, round(captura.height * escala))),
+                                         Image.LANCZOS)
             w, h = captura.size
             c = coeficientes(quad, [(0, 0), (w, 0), (w, h), (0, h)])
             conteudo = np.asarray(captura.transform(tamanho, Image.PERSPECTIVE, c, Image.BICUBIC), float)
