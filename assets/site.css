@@ -280,6 +280,12 @@ a { color: inherit; }
 .js .moldura { opacity: 0; transform: translateY(48px) scale(.97); transition: opacity .8s ease, transform .9s var(--suave-saida); }
 .js .moldura.visivel { opacity: 1; transform: none; }
 
+/* ---------- Cenas em vídeo ---------- */
+/* <figure class="cena"><video muted loop playsinline preload="none" width height poster data-mp4 data-webm>.
+   A proporção vem de width/height, então nada muda de lugar quando o vídeo chega. Quem liga é iniciarCenas(). */
+.cena { margin: 0; position: relative; max-width: 1280px; border-radius: var(--raio); overflow: hidden; background: var(--tinta-2); }
+.cena video { display: block; width: 100%; height: auto; object-fit: cover; }
+
 /* ---------- Movimento reduzido: tudo no estado final ---------- */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

@@ -386,6 +386,72 @@
     mostrar();
   }
 
+  /* ---------- Cenas em vídeo ---------- */
+  // O vídeo só ganha fonte a até 600 px da tela e só toca com metade dele visível.
+  // Com "reduzir movimento", economia de dados ou sem IntersectionObserver, fica o pôster.
+  function iniciarCenas() {
+    var videos = todos(".cena video");
+    var estado = {
+      carregadas: 0,
+      get tocando() { return videos.filter(function (v) { return !v.paused; }).length; }
+    };
+    window.__cenas = estado;
+    var economia = !!(navigator.connection && navigator.connection.saveData);
+    if (!videos.length || semMovimento || economia || !temIO) return;
+    var celular = !!(window.matchMedia && window.matchMedia("(max-width: 900px)").matches);
+
+    function carregar(v) {
+      if (v.__carregado) return;
+      v.__carregado = true;
+      estado.carregadas++;
+      var celularMp4 = celular && v.getAttribute("data-mp4-celular");
+      var fontes = celularMp4 ? [[celularMp4, "video/mp4"]]
+        : [[v.getAttribute("data-webm"), "video/webm"], [v.getAttribute("data-mp4"), "video/mp4"]];
+      fontes.forEach(function (f) {
+        if (!f[0]) return;
+        var s = document.createElement("source");
+        s.src = f[0];
+        s.type = f[1];
+        v.appendChild(s);
+      });
+      v.preload = "auto";
+      v.load();
+    }
+    function tocar(v) {
+      if (!v.__visivel || v.__recusado || pausado() || document.hidden) return;
+      carregar(v);
+      var p = v.play();
+      if (p && p.catch) {
+        p.catch(function (e) {
+          // AbortError = pausado antes de começar (saiu da tela); qualquer outro = navegador recusou: fica o pôster
+          if (!e || e.name !== "AbortError") v.__recusado = true;
+        });
+      }
+    }
+    function pausarTodos() { videos.forEach(function (v) { if (!v.paused) v.pause(); }); }
+
+    var perto = new IntersectionObserver(function (entradas) {
+      entradas.forEach(function (e) {
+        if (e.isIntersecting) { carregar(e.target); perto.unobserve(e.target); }
+      });
+    }, { rootMargin: "600px 0px" });
+    var visivel = new IntersectionObserver(function (entradas) {
+      entradas.forEach(function (e) {
+        e.target.__visivel = e.intersectionRatio >= 0.5;  // isIntersecting continua true abaixo da metade
+        if (e.target.__visivel) tocar(e.target);
+        else if (!e.target.paused) e.target.pause();
+      });
+    }, { threshold: 0.5 });
+    videos.forEach(function (v) { perto.observe(v); visivel.observe(v); });
+
+    function retomar() {
+      if (pausado() || document.hidden) pausarTodos();
+      else videos.forEach(tocar);
+    }
+    document.addEventListener("movimento", retomar);
+    document.addEventListener("visibilitychange", retomar);
+  }
+
   /* ---------- Números que contam até o valor real ---------- */
   // "30 min" conta 0 → 30 e mantém o resto do texto. Sem movimento, o número já aparece pronto.
   function iniciarContagem() {
@@ -440,6 +506,7 @@
     iniciarTrocaPalavra();
     iniciarFundoCodigo();
     iniciarPausa();
+    iniciarCenas();
     iniciarContagem();
     iniciarBrilho();
     agendarRolagem();

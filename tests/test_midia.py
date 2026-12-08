@@ -1,0 +1,246 @@
+"""Cenas em vídeo e imagem (assets/video/, assets/cenas/): orçamento de peso, marcação e comportamento.
+
+Os testes no navegador usam a fixture de animações, que tem duas cenas distantes uma da outra.
+"""
+
+import os
+import re
+import subprocess
+import unittest
+from html.parser import HTMLParser
+from pathlib import Path
+
+from tests.nomes_clientes import achar_nomes
+from tests.test_site import PLAYWRIGHT_OK
+
+PASTA_SITE = Path(__file__).resolve().parent.parent
+PASTA_VIDEO = PASTA_SITE / "assets" / "video"
+PASTA_CENAS = PASTA_SITE / "assets" / "cenas"
+PAGINAS = [PASTA_SITE / "index.html", PASTA_SITE / "en" / "index.html"]
+FIXTURE = Path(__file__).resolve().parent / "fixtures" / "animacoes.html"
+CODIFICAR = PASTA_SITE / "ferramentas" / "codificar.sh"
+
+KB, MB = 1000, 1000 * 1000
+LIMITE_VIDEO = {"topo": int(1.5 * MB), "topo-celular": 800 * KB}
+LIMITE_VIDEO_PADRAO = 700 * KB
+LIMITE_SOMA_VIDEOS = 12 * MB
+LIMITE_POSTER = 90 * KB
+LIMITE_CENA = 180 * KB
+AVISO_IA = {
+    "index.html": "As cenas de ambientação foram geradas por IA. As telas dos sistemas são capturas reais.",
+    "en": "Background scenes are AI-generated. System screens are real captures.",
+}
+ATRIBUTOS_VIDEO = ("muted", "loop", "playsinline", "width", "height", "poster", "data-mp4", "data-webm")
+
+if PLAYWRIGHT_OK:
+    from playwright.sync_api import sync_playwright
+
+
+def _arquivos(pasta, *extensoes):
+    return [p for p in pasta.glob("*") if p.suffix in extensoes] if pasta.is_dir() else []
+
+
+class _Videos(HTMLParser):
+    """Junta cada <video> e diz se ele está dentro de um <figure class="cena">."""
+
+    def __init__(self):
+        super().__init__()
+        self.videos, self._figuras = [], []
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "figure":
+            self._figuras.append("cena" in (a.get("class") or "").split())
+        elif tag == "video":
+            self.videos.append((a, bool(self._figuras and self._figuras[-1])))
+
+    def handle_endtag(self, tag):
+        if tag == "figure" and self._figuras:
+            self._figuras.pop()
+
+
+def _videos_da_pagina(pagina):
+    doc = _Videos()
+    doc.feed(pagina.read_text(encoding="utf-8"))
+    return doc.videos
+
+
+class TestOrcamento(unittest.TestCase):
+    def test_videos_dentro_do_orcamento(self):
+        for arquivo in _arquivos(PASTA_VIDEO, ".mp4", ".webm"):
+            limite = LIMITE_VIDEO.get(arquivo.stem, LIMITE_VIDEO_PADRAO)
+            self.assertLessEqual(arquivo.stat().st_size, limite, arquivo.name)
+
+    def test_cenas_leves(self):
+        for arquivo in _arquivos(PASTA_CENAS, ".webp"):
+            limite = LIMITE_POSTER if arquivo.stem.endswith("-poster") else LIMITE_CENA
+            self.assertLessEqual(arquivo.stat().st_size, limite, arquivo.name)
+
+    def test_soma_dos_videos(self):
+        soma = sum(a.stat().st_size for a in _arquivos(PASTA_VIDEO, ".mp4", ".webm"))
+        self.assertLessEqual(soma, LIMITE_SOMA_VIDEOS)
+
+    def test_nomes_sem_cliente(self):
+        for pasta, padrao in ((PASTA_VIDEO, r"^[a-z-]+\.(mp4|webm)$"), (PASTA_CENAS, r"^[a-z0-9-]+\.webp$")):
+            for arquivo in (pasta.iterdir() if pasta.is_dir() else []):
+                self.assertRegex(arquivo.name, padrao)
+                self.assertEqual(achar_nomes(arquivo.stem.replace("-", " ")), [], arquivo.name)
+
+
+class TestMarcacao(unittest.TestCase):
+    def test_todo_video_bem_formado(self):
+        for pagina in PAGINAS:
+            for atributos, dentro_de_cena in _videos_da_pagina(pagina):
+                nome = f"{pagina.parent.name}: {atributos.get('data-mp4')}"
+                self.assertTrue(dentro_de_cena, nome)
+                for atributo in ATRIBUTOS_VIDEO:
+                    self.assertIn(atributo, atributos, f"{nome} sem {atributo}")
+                self.assertEqual(atributos.get("preload"), "none", nome)
+                self.assertNotIn("autoplay", atributos, nome)
+                self.assertNotIn("src", atributos, nome)
+                for chave in ("poster", "data-mp4", "data-webm", "data-mp4-celular"):
+                    if chave in atributos:
+                        self.assertTrue((pagina.parent / atributos[chave]).is_file(), f"{nome}: {atributos[chave]}")
+
+    def test_mesmas_cenas_nas_duas_paginas(self):
+        def cenas(pagina):
+            return {Path(a["data-mp4"]).name for a, _ in _videos_da_pagina(pagina) if "data-mp4" in a}
+        self.assertEqual(cenas(PAGINAS[0]), cenas(PAGINAS[1]))
+
+    def test_aviso_de_ia_no_rodape(self):
+        for pagina, aviso in zip(PAGINAS, AVISO_IA.values()):
+            if not _videos_da_pagina(pagina) and 'src="assets/cenas/' not in pagina.read_text(encoding="utf-8"):
+                continue  # sem cena feita por IA, sem aviso
+            rodape = re.search(r'<footer class="rodape">.*?</footer>', pagina.read_text(encoding="utf-8"), re.S).group(0)
+            self.assertIn(aviso, rodape, pagina.parent.name)
+
+
+class TestCodificar(unittest.TestCase):
+    def _rodar(self, *argumentos, **ambiente):
+        return subprocess.run(["bash", str(CODIFICAR), *argumentos], capture_output=True, text=True,
+                              env={**os.environ, **ambiente}, timeout=60)
+
+    def test_sem_argumentos_mostra_o_uso(self):
+        r = self._rodar()
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("uso:", r.stderr)
+
+    def test_fusao_exige_duracao(self):
+        r = self._rodar("entrada.mp4", "topo", "--fusao", "1", FFMPEG="true")
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("--duracao", r.stderr)
+
+    def test_slug_com_nome_invalido(self):
+        r = self._rodar("entrada.mp4", "Topo_1", FFMPEG="true")
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("slug", r.stderr)
+
+    def test_sem_ffmpeg_explica_como_instalar(self):
+        r = self._rodar("entrada.mp4", "topo", FFMPEG="ffmpeg-que-nao-existe")
+        self.assertEqual(r.returncode, 3)
+        self.assertIn("apt install ffmpeg", r.stderr)
+
+
+@unittest.skipUnless(PLAYWRIGHT_OK, "Playwright/Chromium indisponível")
+class TestCenasNavegador(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls._pw = sync_playwright().start()
+        cls.navegador = cls._pw.chromium.launch()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.navegador.close()
+        cls._pw.stop()
+
+    def _abrir(self, movimento="no-preference", js=True, antes=None):
+        contexto = self.navegador.new_context(viewport={"width": 1280, "height": 900},
+                                              reduced_motion=movimento, java_script_enabled=js)
+        self.addCleanup(contexto.close)
+        pagina = contexto.new_page()
+        if antes:
+            pagina.add_init_script(antes)
+        videos, pedidos, erros = [], [], []
+        pagina.route("**/*", lambda r: r.continue_() if r.request.url.startswith("file:") else r.abort())
+        pagina.on("request", lambda r: (videos if re.search(r"\.(mp4|webm)$", r.url) else pedidos).append(r.url))
+        pagina.on("pageerror", lambda e: erros.append(str(e)))
+        pagina.goto(FIXTURE.as_uri())
+        pagina.wait_for_load_state("load")
+        return pagina, videos, pedidos, erros
+
+    def _rolar_ate(self, pagina, seletor):
+        pagina.evaluate(f"document.querySelector('{seletor}').scrollIntoView({{behavior: 'instant', block: 'center'}})")
+        pagina.wait_for_timeout(700)
+
+    def _altura(self, pagina, seletor="#cena-1"):
+        return pagina.evaluate(f"document.querySelector('{seletor}').getBoundingClientRect().height")
+
+    def test_video_so_carrega_perto_da_tela(self):
+        pagina, videos, _, _ = self._abrir()
+        pagina.wait_for_timeout(500)
+        self.assertEqual(pagina.evaluate("window.__cenas.carregadas"), 0)
+        self.assertEqual(videos, [])
+        self._rolar_ate(pagina, "#cena-1")
+        self.assertEqual(pagina.evaluate("window.__cenas.carregadas"), 1)
+
+    def test_so_toca_o_que_esta_visivel(self):
+        pagina, _, _, _ = self._abrir()
+        self._rolar_ate(pagina, "#cena-1")
+        pagina.wait_for_function("window.__cenas.tocando === 1", timeout=3000)
+        self._rolar_ate(pagina, "#cena-2")
+        pagina.wait_for_function("document.querySelector('#cena-1 video').paused === true", timeout=3000)
+        self.assertLessEqual(pagina.evaluate("window.__cenas.tocando"), 1)
+        pagina.evaluate("window.scrollTo({top: 0, behavior: 'instant'})")
+        pagina.wait_for_function("window.__cenas.tocando === 0", timeout=3000)
+
+    def test_pausar_animacoes_para_os_videos(self):
+        pagina, _, _, _ = self._abrir()
+        self._rolar_ate(pagina, "#cena-1")
+        pagina.wait_for_function("window.__cenas.tocando === 1", timeout=3000)
+        pagina.evaluate("document.querySelector('.pausar-movimento').click()")
+        pagina.wait_for_function("window.__cenas.tocando === 0", timeout=3000)
+
+    def test_movimento_reduzido_nao_baixa_video(self):
+        pagina, videos, _, _ = self._abrir(movimento="reduce")
+        for seletor in ("#cena-1", "#cena-2"):
+            self._rolar_ate(pagina, seletor)
+        self.assertEqual(videos, [])
+        self.assertGreater(self._altura(pagina), 0)
+
+    def test_economia_de_dados_nao_baixa_video(self):
+        pagina, videos, _, _ = self._abrir(antes="""Object.defineProperty(Navigator.prototype, 'connection',
+            {get: () => ({saveData: true})});""")
+        self._rolar_ate(pagina, "#cena-1")
+        self.assertEqual(videos, [])
+
+    def test_sem_js_poster_visivel(self):
+        pagina, videos, pedidos, _ = self._abrir(js=False)
+        self._rolar_ate(pagina, "#cena-1")
+        self.assertGreater(self._altura(pagina), 100)
+        self.assertTrue(any(p.endswith("cena-teste-poster.webp") for p in pedidos))
+        self.assertEqual(videos, [])
+
+    def test_play_recusado_mantem_poster(self):
+        pagina, _, _, erros = self._abrir(antes="""window.__tentativas = 0;
+            HTMLMediaElement.prototype.play = function () { window.__tentativas++;
+              return Promise.reject(new DOMException('bloqueado', 'NotAllowedError')); };""")
+        antes = self._altura(pagina)
+        self._rolar_ate(pagina, "#cena-1")
+        pagina.evaluate("window.scrollTo({top: 0, behavior: 'instant'})")
+        pagina.wait_for_timeout(300)
+        self._rolar_ate(pagina, "#cena-1")
+        self.assertEqual(pagina.evaluate("window.__tentativas"), 1)  # não insiste
+        self.assertEqual(self._altura(pagina), antes)
+        self.assertEqual(erros, [])
+
+    def test_video_nao_muda_o_layout(self):
+        pagina, _, _, _ = self._abrir()
+        antes = self._altura(pagina)
+        self.assertAlmostEqual(antes, 480 * 180 / 320, delta=1)  # proporção vem de width/height
+        self._rolar_ate(pagina, "#cena-1")
+        pagina.wait_for_function("document.querySelector('#cena-1 video').readyState >= 2", timeout=3000)
+        self.assertEqual(self._altura(pagina), antes)
+
+
+if __name__ == "__main__":
+    unittest.main()
