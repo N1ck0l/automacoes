@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 PASTA_SITE = Path(__file__).resolve().parent.parent
-INDEX = PASTA_SITE / "index.html"
+INDEX = PASTA_SITE / "clinicas" / "index.html"
 
 try:
     from playwright.sync_api import sync_playwright
@@ -57,7 +57,7 @@ class TestSiteEstatico(unittest.TestCase):
 
     def test_canonical_e_dados_estruturados(self):
         canonical = [lk["href"] for lk in self.doc.links if lk.get("rel") == "canonical"]
-        self.assertEqual(canonical, ["https://n1ck0l.github.io/automacoes/"])
+        self.assertEqual(canonical, ["https://n1ck0l.github.io/automacoes/clinicas/"])
         self.assertEqual(len(self.doc.scripts), 1)
         dados = json.loads(self.doc.scripts[0])
         self.assertEqual(dados["@context"], "https://schema.org")
@@ -67,8 +67,8 @@ class TestSiteEstatico(unittest.TestCase):
     def test_fontes_locais_sem_google_fonts(self):
         self.assertNotIn("fonts.googleapis.com", self.html)
         self.assertNotIn("fonts.gstatic.com", self.html)
-        for arquivo in re.findall(r'url\("(fonts/[^"]+)"\)', self.html):
-            self.assertTrue((PASTA_SITE / arquivo).is_file(), arquivo)
+        for arquivo in re.findall(r'url\("(\.\./fonts/[^"]+)"\)', self.html):
+            self.assertTrue((INDEX.parent / arquivo).is_file(), arquivo)
 
     def test_contador_desligado_por_padrao(self):
         self.assertRegex(self.html, r'var CONTADOR_URL = "";')
@@ -83,7 +83,7 @@ class TestSiteEstatico(unittest.TestCase):
 
     def test_arquivos_referenciados_existem(self):
         for arquivo in re.findall(r'href="(?!https?:|data:|#|mailto:)([^"?#]+)"', self.html):
-            self.assertTrue((PASTA_SITE / arquivo).is_file(), arquivo)
+            self.assertTrue((INDEX.parent / arquivo).is_file(), arquivo)
 
     def test_so_arquivos_do_site(self):
         # Repositório público: nenhum dado da ferramenta de prospecção pode vir parar aqui
