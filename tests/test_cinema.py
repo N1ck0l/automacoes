@@ -114,6 +114,18 @@ class TestCinema(unittest.TestCase):
             self.assertAlmostEqual(m["foto"], m["vizinha"], delta=2, msg=arquivo.parent.name)
             self.assertAlmostEqual(m["titulo"], m["titulo_vizinho"], delta=2, msg=arquivo.parent.name)
 
+    def test_blocos_de_servico_sem_vao_no_fim(self):
+        # os quatro blocos têm a mesma altura: nenhum termina com um vão bem maior que o dos vizinhos depois do último serviço
+        sobras = """() => [...document.querySelectorAll('.bloco-servico')].map(b =>
+            b.getBoundingClientRect().bottom - [...b.querySelectorAll('.servico-item')].pop().getBoundingClientRect().bottom)"""
+        for arquivo in PAGINAS:
+            pagina = self._abrir(arquivo)
+            self._centro(pagina, ".blocos-servico")
+            pagina.wait_for_timeout(600)
+            vaos = pagina.evaluate(sobras)
+            self.assertEqual(len(vaos), 4, arquivo.parent.name)
+            self.assertLess(max(vaos) - min(vaos), 70, f"{arquivo.parent.name}: {vaos}")
+
     def test_cena_do_caso_cresce_com_a_rolagem(self):
         escala = "() => new DOMMatrix(getComputedStyle(document.querySelector('.caso-cena')).transform === 'none' ? undefined : getComputedStyle(document.querySelector('.caso-cena')).transform).a * (parseFloat(getComputedStyle(document.querySelector('.caso-cena')).scale) || 1)"
         for arquivo in PAGINAS:

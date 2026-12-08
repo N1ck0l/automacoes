@@ -129,6 +129,18 @@ class TestServicos(unittest.TestCase):
                 self.assertGreaterEqual(len(_todos(bloco, lambda e: e["tag"] == "h4")), 1)
             self.assertEqual(len(fontes), 4, pagina.parent.name)
 
+    def test_cada_bloco_lista_dois_servicos(self):
+        # um bloco com um serviço só deixa um vão ao lado dos vizinhos: os quatro listam dois, cada um com texto e etiquetas
+        for pagina in PAGINAS:
+            for bloco in _todos(_arvore(pagina), _classe("bloco-servico")):
+                itens = _todos(bloco, _classe("servico-item"))
+                titulo = _um(bloco, lambda e: e["tag"] == "h3")["texto"].strip()
+                self.assertEqual(len(itens), 2, f"{pagina.parent.name}: {titulo}")
+                for item in itens:
+                    self.assertTrue(_um(item, lambda e: e["tag"] == "h4")["texto"].strip())
+                    self.assertGreater(len(_um(item, lambda e: e["tag"] == "p")["texto"].strip()), 40)
+                    self.assertEqual(len(_todos(_um(item, _classe("tags")), lambda e: e["tag"] == "li")), 3)
+
     def test_sem_servico_sem_prova(self):
         for pagina in PAGINAS:
             html = pagina.read_text(encoding="utf-8").lower()
