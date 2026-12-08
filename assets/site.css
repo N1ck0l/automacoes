@@ -1,0 +1,251 @@
+/* Estilos compartilhados por / e /en/. Estados iniciais ocultos só existem sob html.js,
+   então sem JavaScript tudo aparece. Animações usam só transform/opacity (o canvas é a exceção). */
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("../fonts/inter-latin.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-weight: 600 800;
+  font-display: swap;
+  src: url("../fonts/plus-jakarta-sans-latin.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Instrument Serif";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/instrument-serif-italic-latin.woff2") format("woff2");
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 500 600;
+  font-display: swap;
+  src: url("../fonts/jetbrains-mono-latin.woff2") format("woff2");
+}
+
+:root {
+  --tinta: #0A1A14;
+  --tinta-2: #12291F;
+  --tinta-3: #1B3A2D;
+  --menta: #34D399;
+  --menta-clara: #A7F3D0;
+  --menta-escura: #0B7A53;
+  --papel: #F7F5F0;
+  --papel-2: #EDEAE2;
+  --texto: #0A1A14;
+  --suave: #4B5B54;
+  --suave-escuro: #A9B8B1;
+  --linha: rgba(10, 26, 20, .12);
+  --linha-escura: rgba(247, 245, 240, .12);
+  --raio: 18px;
+  --fonte-texto: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --fonte-titulo: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+  --fonte-serifa: "Instrument Serif", Georgia, serif;
+  --fonte-mono: "JetBrains Mono", ui-monospace, monospace;
+  --suave-saida: cubic-bezier(.2, .7, .2, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  font: 400 17px/1.6 var(--fonte-texto);
+  color: var(--texto);
+  background: var(--papel);
+  overflow-x: hidden;
+}
+img { max-width: 100%; height: auto; display: block; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--menta); outline-offset: 3px; border-radius: 6px; }
+
+/* ---------- Fundo de código ---------- */
+.fundo-codigo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ---------- Palavra que troca ---------- */
+.troca-palavra {
+  display: inline-block;
+  font-family: var(--fonte-serifa);
+  font-style: italic;
+  font-weight: 400;
+  color: var(--menta);
+  transition: transform .45s var(--suave-saida), opacity .45s var(--suave-saida);
+  will-change: transform, opacity;
+}
+.troca-palavra.saindo { opacity: 0; transform: translateY(-.35em); }
+.troca-palavra.entrando { opacity: 0; transform: translateY(.35em); transition: none; }
+
+/* ---------- Título que acende ---------- */
+.js .acende .palavra { opacity: .2; transition: opacity .35s ease; }
+.js .acende .palavra.acesa { opacity: 1; }
+
+/* ---------- Faixa corrida ---------- */
+.faixa {
+  display: flex;
+  overflow: hidden;
+  padding: 18px 0;
+  background: var(--menta);
+  color: var(--tinta);
+  font: 700 clamp(18px, 2.4vw, 26px)/1.2 var(--fonte-titulo);
+  letter-spacing: -.01em;
+}
+.faixa ul {
+  list-style: none;
+  margin: 0;
+  padding: 0 1.2em 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4em 1.2em;
+}
+.faixa li { white-space: nowrap; display: flex; align-items: center; gap: 1.2em; }
+.faixa li::after { content: "✦"; font-size: .7em; }
+.js .faixa ul { flex-wrap: nowrap; flex-shrink: 0; animation: faixa var(--faixa-duracao, 36s) linear infinite; }
+.js .faixa.parada ul { animation-play-state: paused; }
+@keyframes faixa { to { transform: translateX(-100%); } }
+
+/* ---------- Menu em pílula ---------- */
+.pilula {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 50;
+  display: flex;
+  gap: 2px;
+  max-width: calc(100vw - 20px);
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 5px;
+  border-radius: 999px;
+  background: rgba(10, 26, 20, .78);
+  border: 1px solid var(--linha-escura);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 10px 30px rgba(10, 26, 20, .25);
+}
+.pilula::-webkit-scrollbar { display: none; }
+.pilula a {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+  padding: 8px 14px;
+  border-radius: 999px;
+  color: var(--suave-escuro);
+  font: 600 14px/1.2 var(--fonte-texto);
+  text-decoration: none;
+  transition: color .25s ease;
+}
+.pilula a:hover, .pilula a[aria-current="true"] { color: var(--tinta); }
+.pilula a:hover:not([aria-current="true"]) { color: var(--papel); }
+.pilula .indicador {
+  position: absolute;
+  top: 5px;
+  left: 0;
+  bottom: 5px;
+  z-index: 0;
+  border-radius: 999px;
+  background: var(--menta);
+  opacity: 0;
+  transition: transform .45s var(--suave-saida), opacity .25s ease;
+}
+.pilula .indicador.ativo { opacity: 1; }
+
+/* ---------- Linha do tempo ---------- */
+.linha-tempo {
+  --progresso: 1;
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 34px;
+}
+.js .linha-tempo { --progresso: 0; }
+.linha-tempo::before, .linha-tempo::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  top: 6px;
+  bottom: 6px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--linha);
+}
+.linha-tempo::after {
+  background: var(--menta);
+  transform: scaleY(var(--progresso));
+  transform-origin: top;
+}
+.linha-tempo li { position: relative; padding: 0 0 34px; }
+.linha-tempo li::before {
+  content: "";
+  position: absolute;
+  left: -32px;
+  top: 6px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--papel);
+  border: 2px solid var(--menta);
+  z-index: 1;
+}
+.js .linha-tempo li { opacity: 0; transform: translateY(18px); transition: opacity .5s ease, transform .5s var(--suave-saida); }
+.js .linha-tempo li.visivel { opacity: 1; transform: none; }
+
+/* ---------- Revelar ao rolar ---------- */
+.js .revela { opacity: 0; transform: translateY(26px); transition: opacity .7s ease, transform .7s var(--suave-saida); transition-delay: var(--atraso, 0s); }
+.js .revela.visivel { opacity: 1; transform: none; }
+
+/* ---------- Molduras das capturas ---------- */
+.moldura { margin: 0; position: relative; }
+.moldura img { width: 100%; }
+.moldura-navegador {
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--tinta-2);
+  border: 1px solid var(--linha-escura);
+  box-shadow: 0 30px 60px -20px rgba(10, 26, 20, .45);
+}
+.moldura-navegador::before {
+  content: "";
+  display: block;
+  height: 30px;
+  background:
+    radial-gradient(circle at 16px 15px, #F87171 5px, transparent 5.5px),
+    radial-gradient(circle at 34px 15px, #FBBF24 5px, transparent 5.5px),
+    radial-gradient(circle at 52px 15px, var(--menta) 5px, transparent 5.5px),
+    var(--tinta-2);
+  border-bottom: 1px solid var(--linha-escura);
+}
+.moldura-celular {
+  max-width: 280px;
+  border-radius: 38px;
+  padding: 10px;
+  background: var(--tinta);
+  box-shadow: 0 30px 60px -20px rgba(10, 26, 20, .45), inset 0 0 0 1px var(--tinta-3);
+}
+.moldura-celular img { border-radius: 28px; }
+.moldura figcaption { padding: 10px 14px; font-size: 13px; color: var(--suave-escuro); background: var(--tinta-2); }
+.js .moldura { opacity: 0; transform: translateY(48px) scale(.97); transition: opacity .8s ease, transform .9s var(--suave-saida); }
+.js .moldura.visivel { opacity: 1; transform: none; }
+
+/* ---------- Movimento reduzido: tudo no estado final ---------- */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .js .revela, .js .moldura, .js .linha-tempo li { opacity: 1; transform: none; transition: none; }
+  .js .acende .palavra { opacity: 1; transition: none; }
+  .js .linha-tempo { --progresso: 1; }
+  .js .faixa ul { animation: none; flex-wrap: wrap; }
+  .troca-palavra, .pilula .indicador { transition: none; }
+}
