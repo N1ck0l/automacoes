@@ -97,7 +97,8 @@ a { color: inherit; }
 .troca-palavra.entrando { opacity: 0; transform: translateY(.35em); transition: none; }
 
 /* ---------- Título que acende ---------- */
-.js .acende .palavra { opacity: .2; transition: opacity .35s ease; }
+/* apagada a .5: com menos, a palavra fica abaixo do contraste 3:1 exigido para texto grande */
+.js .acende .palavra { opacity: .5; transition: opacity .35s ease; }
 .js .acende .palavra.acesa { opacity: 1; }
 
 /* ---------- Faixa corrida ---------- */
@@ -420,6 +421,8 @@ p { margin: 0; }
 }
 .js .hero .entra { opacity: 0; transform: translateY(22px); transition: opacity .8s ease, transform .9s var(--suave-saida); transition-delay: var(--atraso, 0s); }
 .js .hero.pronto .entra { opacity: 1; transform: none; }
+/* o título é o maior elemento da primeira tela: entra só deslizando, visível desde o primeiro quadro (LCP) */
+.js .hero h1.entra { opacity: 1; }
 
 /* ---------- Seções ---------- */
 .secao { padding: clamp(80px, 11vw, 140px) 0; }

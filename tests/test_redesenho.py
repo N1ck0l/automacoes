@@ -260,6 +260,21 @@ class TestRedesenhoNavegador(unittest.TestCase):
                 for b in base:
                     self.assertLess(b, altura, f"{arquivo.parent.name} {largura}px: {base}")
 
+    def test_titulo_visivel_desde_o_primeiro_quadro(self):
+        # o h1 é o maior elemento da primeira tela: se nasce transparente, o LCP espera a animação de entrada
+        for arquivo in PAGINAS:
+            pagina = self._abrir(arquivo, 390, 844, movimento="no-preference")
+            self.assertEqual(pagina.evaluate("getComputedStyle(document.querySelector('h1')).opacity"), "1", arquivo.parent.name)
+
+    def test_palavras_apagadas_com_contraste(self):
+        # título que acende: a palavra ainda apagada precisa de contraste 3:1 (texto grande), o que pede opacidade >= 0,5
+        for arquivo in PAGINAS:
+            pagina = self._abrir(arquivo, 1280, 900, movimento="no-preference")
+            opacidades = pagina.evaluate("""() => [...document.querySelectorAll('.acende .palavra:not(.acesa)')]
+                .map(p => parseFloat(getComputedStyle(p).opacity))""")
+            self.assertTrue(opacidades, arquivo.parent.name)
+            self.assertGreaterEqual(min(opacidades), 0.5, arquivo.parent.name)
+
     def test_texto_do_topo_legivel(self):
         for arquivo in PAGINAS:
             pagina = self._abrir(arquivo)
