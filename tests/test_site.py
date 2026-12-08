@@ -83,7 +83,10 @@ class TestSiteEstatico(unittest.TestCase):
 
     def test_arquivos_referenciados_existem(self):
         for arquivo in re.findall(r'href="(?!https?:|data:|#|mailto:)([^"?#]+)"', self.html):
-            self.assertTrue((INDEX.parent / arquivo).is_file(), arquivo)
+            alvo = (INDEX.parent / arquivo).resolve()
+            if arquivo.endswith("/"):  # pasta vira index.html, como no GitHub Pages
+                alvo = alvo / "index.html"
+            self.assertTrue(alvo.is_file(), arquivo)
 
     def test_so_arquivos_do_site(self):
         # Repositório público: nenhum dado da ferramenta de prospecção pode vir parar aqui

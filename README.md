@@ -14,8 +14,9 @@ privado separado.
 | `/clinicas/` | `clinicas/index.html` | Demonstração para clínicas, com preços e simulação do atendimento |
 | `/restaurantes/` | `restaurantes/index.html` | Caixa para bares e restaurantes, feito a partir do caixa em uso num bar de praia |
 | `/en/restaurants/` | `en/restaurants/index.html` | A mesma página de restaurantes, em inglês, para clientes de fora |
+| `/en/clinics/` | `en/clinics/index.html` | Página curta para clínicas de fora, com a triagem no WhatsApp e a plataforma da clínica de imagem (sem NFS-e e sem preço) |
 
-`/`, `/en/`, `/restaurantes/` e `/en/restaurants/` usam o mesmo visual e as mesmas animações, em `assets/`.
+`/`, `/en/`, `/restaurantes/`, `/en/restaurants/` e `/en/clinics/` usam o mesmo visual e as mesmas animações, em `assets/`.
 A página de clínicas é independente (CSS e JS no próprio arquivo).
 
 ## Links antigos de clínicas
