@@ -13,6 +13,11 @@ RAIZ = PASTA_SITE / "index.html"
 META_IMPACT = "<meta name='impact-site-verification' value='19248667-2a94-4b0a-a5dc-e88672066f78'>"
 EM_PRODUCAO = {"clinica-imagem", "restaurante", "triagem", "placas"}
 SLUGS = EM_PRODUCAO | {"estudos", "estrelas", "lojas", "psicologas", "bot-ofertas", "app-rede"}
+# projetos que levam o link "Quero algo parecido" (o app de rede é código aberto, não serviço)
+COM_PARECIDO = SLUGS - {"app-rede"}
+# nomes de ferramenta que o dono do negócio não precisa ler na página em português
+JARGAO = {"Node.js", "React", "Docker", "Supabase", "PostgreSQL", "Python", "Kotlin", "Django",
+          "Spring Boot", "Express", "SQLite", "Vercel", "Room", "Material 3", "full-stack", "APIs"}
 
 if PLAYWRIGHT_OK:
     from playwright.sync_api import sync_playwright
@@ -42,9 +47,22 @@ class TestRaizEstatico(unittest.TestCase):
         self.assertEqual(achar_nomes(self.html), [])
 
     def test_secoes_e_projetos(self):
-        for secao in ("servicos", "projetos", "historia", "stack", "processo", "duvidas", "contato"):
+        for secao in ("servicos", "projetos", "sobre", "processo", "duvidas", "contato"):
             self.assertIn(secao, self.doc.ids, secao)
+        for removida in ("historia", "stack"):
+            self.assertNotIn(removida, self.doc.ids, removida)
+        self.assertNotIn("linha-tempo", self.html)
         self.assertEqual(set(re.findall(r'data-projeto="([^"]+)"', self.html)), SLUGS)
+
+    def test_etiquetas_e_selo_falam_com_o_dono_do_negocio(self):
+        etiquetas = re.findall(r'<ul class="tags">(.*?)</ul>', self.html, re.S)
+        etiquetas += re.findall(r'<li class="servico.*?<ul>(.*?)</ul>', self.html, re.S)
+        self.assertTrue(etiquetas)
+        textos = {t.strip() for bloco in etiquetas for t in re.findall(r"<li>(.*?)</li>", bloco)}
+        self.assertEqual(textos & JARGAO, set())
+        selo = re.search(r'<p class="selo[^"]*">(.*?)</p>', self.html).group(1)
+        self.assertNotIn("full-stack", selo)
+        self.assertIn("Aracaju", selo)
 
     def test_ids_unicos_e_ancoras_existem(self):
         repetidos = {i for i in self.doc.ids if self.doc.ids.count(i) > 1}
@@ -148,6 +166,56 @@ class TestRaizNavegador(unittest.TestCase):
             url = urlparse(href)
             self.assertEqual(url.netloc + url.path, "wa.me/5579981677954")
             self.assertTrue(parse_qs(url.query)["text"][0].startswith("Olá, Nickolas"))
+
+    def test_projetos_tem_mensagem_propria_no_whatsapp(self):
+        pagina, _, _ = self._abrir_vigiado()
+        mensagens = pagina.eval_on_selector_all("[data-projeto]", """els => Object.fromEntries(els.map(e => {
+            const a = e.querySelector('.js-whatsapp');
+            return [e.dataset.projeto, a ? new URL(a.href).searchParams.get('text') : null];
+        }))""")
+        self.assertEqual({k for k, v in mensagens.items() if v}, COM_PARECIDO)
+        for projeto in COM_PARECIDO:
+            self.assertTrue(mensagens[projeto].startswith("Olá, Nickolas! Vi no seu site"), projeto)
+        self.assertEqual(len(set(mensagens[p] for p in COM_PARECIDO)), len(COM_PARECIDO))
+
+    def test_chamada_para_conversa_depois_dos_projetos(self):
+        pagina, _, _ = self._abrir_vigiado()
+        self.assertEqual(pagina.locator("#projetos .cta-meio .js-whatsapp").count(), 1)
+
+    def test_menu_no_celular_mostra_so_tres_itens(self):
+        pagina, _, _ = self._abrir_vigiado(largura=375)
+        visiveis = pagina.eval_on_selector_all(".pilula a", "els => els.filter(a => a.offsetWidth).map(a => a.textContent.trim())")
+        self.assertEqual(visiveis, ["Serviços", "Projetos", "Contato"])
+        self.assertLessEqual(pagina.evaluate("(() => { const n = document.querySelector('.pilula'); return n.scrollWidth - n.clientWidth })()"), 0)
+        pagina, _, _ = self._abrir_vigiado(largura=1280)
+        self.assertEqual(pagina.eval_on_selector_all(".pilula a", "els => els.filter(a => a.offsetWidth).length"), 6)
+
+    def _botao_fixo_visivel(self, pagina):
+        return pagina.evaluate("""(() => { const b = document.querySelector('.whatsapp-fixo');
+            if (!b) return null; const r = b.getBoundingClientRect(); const c = getComputedStyle(b);
+            return c.display !== 'none' && r.height > 0 && c.visibility !== 'hidden' && c.opacity !== '0' && r.bottom <= innerHeight && r.top >= 0; })()""")
+
+    def test_botao_fixo_do_whatsapp_no_celular(self):
+        pagina, _, _ = self._abrir_vigiado(largura=375)
+        self.assertIs(self._botao_fixo_visivel(pagina), False)  # no topo já tem o botão do hero
+        pagina.evaluate("document.getElementById('projetos').scrollIntoView()")
+        pagina.wait_for_function("document.querySelector('.whatsapp-fixo')?.classList.contains('mostrar')", timeout=3000)
+        pagina.wait_for_timeout(400)
+        self.assertIs(self._botao_fixo_visivel(pagina), True)
+        texto = parse_qs(urlparse(pagina.locator(".whatsapp-fixo").get_attribute("href")).query)["text"][0]
+        self.assertTrue(texto.startswith("Olá, Nickolas"))
+        pagina.evaluate("document.querySelector('.cta-meio').scrollIntoView({block: 'center'})")
+        pagina.wait_for_function("!document.querySelector('.whatsapp-fixo').classList.contains('mostrar')", timeout=3000)
+        pagina.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+        pagina.wait_for_function("!document.querySelector('.whatsapp-fixo').classList.contains('mostrar')", timeout=3000)
+        pagina.wait_for_timeout(400)
+        self.assertIs(self._botao_fixo_visivel(pagina), False)  # no fim já tem o botão do contato
+
+    def test_botao_fixo_nao_aparece_no_computador(self):
+        pagina, _, _ = self._abrir_vigiado(largura=1280)
+        pagina.evaluate("document.getElementById('projetos').scrollIntoView()")
+        pagina.wait_for_timeout(500)
+        self.assertIs(self._botao_fixo_visivel(pagina), False)
 
     def test_sem_rolagem_horizontal_em_320px(self):
         pagina, _, _ = self._abrir_vigiado(largura=320)

@@ -189,13 +189,30 @@
         var meio = window.innerHeight * 0.4;
         var escolhido = null;
         secoes.forEach(function (s, i) {
-          if (!s) return;
+          if (!s || !links[i].offsetWidth) return; // item escondido no celular
           var r = s.getBoundingClientRect();
           if (r.top <= meio && r.bottom > meio) escolhido = links[i];
         });
         marcar(escolhido);
       });
       window.addEventListener("resize", function () { var a = atual; atual = null; marcar(a); });
+    });
+  }
+
+  /* ---------- Botão fixo do WhatsApp (só aparece no celular, pelo CSS) ---------- */
+  // Aparece depois que os botões do topo saem da tela e some quando o contato do fim aparece.
+  function iniciarWhatsappFixo() {
+    var botao = document.querySelector(".whatsapp-fixo");
+    if (!botao) return;
+    var acoesTopo = document.querySelector(".hero .acoes");
+    var contato = document.querySelector(".contato");
+    var chamadas = todos(".cta-meio");
+    function naTela(el) { var r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < window.innerHeight; }
+    aoRolar.push(function () {
+      var passouTopo = !acoesTopo || acoesTopo.getBoundingClientRect().bottom < 0;
+      var antesDoContato = !contato || contato.getBoundingClientRect().top > window.innerHeight;
+      var outraChamada = chamadas.some(naTela); // não repete o botão que já está na tela
+      botao.classList.toggle("mostrar", passouTopo && antesDoContato && !outraChamada);
     });
   }
 
@@ -316,6 +333,7 @@
     iniciarLinhaTempo();
     iniciarFaixa();
     iniciarPilula();
+    iniciarWhatsappFixo();
     iniciarRevela();
     iniciarTrocaPalavra();
     iniciarFundoCodigo();
