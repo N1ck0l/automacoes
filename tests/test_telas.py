@@ -47,6 +47,18 @@ class TestTelas(unittest.TestCase):
         self.assertGreater(r, 120, px[175, 310])
         self.assertLess(g, 90, px[175, 310])
 
+    def test_tela_de_cantos_redondos_nao_deixa_fio_menta(self):
+        # celular: tela de cantos bem redondos; os cantos achados ficam para dentro, e a borda menta não pode sobrar
+        quadro = Image.new("RGB", QUADRO, FUNDO)
+        desenho = ImageDraw.Draw(quadro)
+        desenho.rounded_rectangle((250, 60, 390, 320), radius=28, fill=MENTA)
+        desenho.rounded_rectangle((285, 55, 355, 82), radius=10, fill=(20, 20, 20))  # o entalhe da câmera, no meio do lado de cima
+        quadro.save(self.quadro)
+        px = self._rodar("--tela", "200,30,440,340", str(self.captura))
+        r, g, b = px[..., 0], px[..., 1], px[..., 2]
+        sobra = ((g - r > 20) & (g > 150)).sum()
+        self.assertLess(sobra, 15, f"{sobra} pixels menta sobrando")
+
     def test_fora_da_tela_nada_muda(self):
         px = self._rodar("--tela", "150,80,480,290", str(self.captura))
         for y, x in ((20, 20), (330, 600), (175, 100)):
@@ -89,6 +101,27 @@ class TestTelas(unittest.TestCase):
         nitida = self._rodar("--tela", "150,80,480,290", str(self.captura))[150:200, 260:360]
         borrada = self._rodar("--tela", "150,80,480,290", f"{self.captura}@3")[150:200, 260:360]
         self.assertLess(borrada.std(), nitida.std() * 0.6)
+
+    @unittest.skipUnless(shutil.which("ffmpeg"), "ffmpeg indisponível")
+    def test_tela_que_se_move_no_video_nao_fica_para_tras(self):
+        # celular na mão andando 12 px por quadro: a captura acompanha, sem faixa menta do lado
+        quadros = self.pasta / "q%02d.png"
+        for i in range(16):
+            q = Image.new("RGB", QUADRO, FUNDO)
+            ImageDraw.Draw(q).rectangle((150 + 12 * i, 80, 290 + 12 * i, 300), fill=MENTA)
+            q.save(str(quadros) % i)
+        video = self.pasta / "movendo.mp4"
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-framerate", "24", "-i", str(quadros), "-c:v", "libx264",
+                        "-crf", "1", "-pix_fmt", "yuv444p", str(video)], check=True)
+        saida = self.pasta / "saida.mp4"
+        r = subprocess.run([sys.executable, str(TELAS), str(video), str(saida), "--tela", "100,40,560,340", str(self.captura)],
+                           capture_output=True, text=True, timeout=120)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        bruto = subprocess.run(["ffmpeg", "-v", "error", "-i", str(saida), "-vf", "select=eq(n\\,8)", "-frames:v", "1",
+                                "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True, check=True).stdout
+        px = np.frombuffer(bruto, np.uint8).reshape(QUADRO[1], QUADRO[0], 3).astype(int)
+        r_, g, b = px[..., 0], px[..., 1], px[..., 2]
+        self.assertLess(((g - r_ > 40) & (g > 170)).sum(), 60)
 
     def test_recusa_caixa_sem_tela_menta(self):
         r = subprocess.run([sys.executable, str(TELAS), str(self.quadro), str(self.pasta / "s.png"),

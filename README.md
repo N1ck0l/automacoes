@@ -64,7 +64,8 @@ As cenas de `/` e `/en/` são ambientação feita por IA (imagens no Gemini, ví
 Google Flow). Regras: telas em branco verde-menta, sem texto ou logotipo legível,
 sem rosto em foco, câmera parada e volta sem emenda. As telas dos sistemas são
 sempre capturas reais: o `telas.py` acha a tela menta em cada quadro e encaixa a
-captura em perspectiva (a triagem usa a simulação de `/clinicas/`); celular sem
+captura em perspectiva (a triagem usa a simulação de `/clinicas/`; o totem da clínica e o painel das placas
+são as telas reais dos repositórios privados, com logo e nome do cliente desfocados e dados de exemplo); celular sem
 captura que sirva fica com a tela apagada. Depois, o vídeo passa pelo `codificar.sh`. O rodapé avisa isso em toda página que usa uma cena.
 
 Toda cena passa pelo mesmo tratamento de cor (`VISUAL` no `codificar.sh`): menos

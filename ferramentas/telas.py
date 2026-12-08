@@ -24,7 +24,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
-JANELA = 9  # quadros da mediana móvel dos cantos
+JANELA = 3  # quadros da mediana móvel dos cantos: tira o tremor de um quadro sem atrasar um celular que se move
 
 
 def erro(mensagem, codigo=2):
@@ -51,7 +51,56 @@ def cantos(chave, caixa):
         return None
     xs, ys = xs + x0, ys + y0
     soma, dif = xs + ys, xs - ys
-    return np.array([(xs[i], ys[i]) for i in (soma.argmin(), dif.argmax(), soma.argmax(), dif.argmin())], float)
+    quad = np.array([(xs[i], ys[i]) for i in (soma.argmin(), dif.argmax(), soma.argmax(), dif.argmin())], float)
+    return refinar(quad, chave[y0:y1, x0:x1] > 0.5, (x0, y0))
+
+
+def refinar(quad, area, origem):
+    """Os pontos extremos caem dentro dos cantos quando a tela tem canto redondo (celular). Aqui cada lado vira
+    uma reta ajustada à borda da área menta, longe dos cantos, e os cantos passam a ser os cruzamentos das retas."""
+    dentro = area.copy()
+    dentro[1:-1, 1:-1] = area[1:-1, 1:-1] & area[:-2, 1:-1] & area[2:, 1:-1] & area[1:-1, :-2] & area[1:-1, 2:]
+    ys, xs = np.nonzero(area & ~dentro)
+    borda = np.stack([xs + origem[0], ys + origem[1]], axis=1).astype(float)
+    retas = []
+    for i in range(4):
+        a, b = quad[i], quad[(i + 1) % 4]
+        lado = b - a
+        comprimento = np.hypot(*lado)
+        if comprimento < 8:
+            return quad
+        direcao = lado / comprimento
+        normal = np.array([-direcao[1], direcao[0]])
+        rel = borda - a
+        t = rel @ direcao / comprimento
+        d = rel @ normal
+        perto = (t > 0.2) & (t < 0.8) & (np.abs(d) < 0.08 * comprimento)
+        # fica só a parte mais de fora da borda: o entalhe da câmera de um celular entra para dentro da tela
+        fora = np.sign((quad.mean(axis=0) - a) @ normal) * -1
+        if perto.sum() >= 6:
+            externo = d[perto] * fora
+            perto &= (d * fora) >= np.percentile(externo, 90) - 2
+        pontos = borda[perto]
+        if len(pontos) < 6:
+            return quad
+        centro = pontos.mean(axis=0)
+        _, _, v = np.linalg.svd(pontos - centro)
+        # poucos pontos de um lado só do entalhe dão uma direção torta: aí vale a direção do lado original
+        ajustada = v[0] if abs(v[0] @ direcao) > np.cos(np.radians(8)) else direcao
+        retas.append((centro, ajustada))
+    novos = []
+    for i in range(4):
+        (p1, d1), (p2, d2) = retas[i - 1], retas[i]
+        m = np.array([d1, -d2]).T
+        if abs(np.linalg.det(m)) < 1e-6:
+            return quad
+        t = np.linalg.solve(m, p2 - p1)
+        novos.append(p1 + t[0] * d1)
+    novos = np.array(novos)
+    # canto por canto: só vale o novo se ficou perto do antigo (algo cobrindo a borda engana o ajuste)
+    longe = np.hypot(*(novos - quad).T) > 0.15 * np.hypot(*(quad[2] - quad[0]))
+    novos[longe] = quad[longe]
+    return novos
 
 
 def coeficientes(destino, origem):
