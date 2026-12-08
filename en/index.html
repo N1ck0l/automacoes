@@ -43,13 +43,12 @@
 <body>
   <a class="pular" href="#conteudo">Skip to content</a>
 
-  <nav class="pilula" aria-label="Sections">
+  <nav class="pilula pilula-curta" aria-label="Sections">
     <a href="#services">Services</a>
     <a href="#work">Work</a>
-    <a href="#story">Story</a>
-    <a href="#stack">Stack</a>
-    <a href="#process">Process</a>
-    <a href="#faq">FAQ</a>
+    <a class="so-largo" href="#about">About</a>
+    <a class="so-largo" href="#process">Process</a>
+    <a class="so-largo" href="#faq">FAQ</a>
     <a href="#contact">Contact</a>
   </nav>
 
@@ -58,7 +57,7 @@
       <canvas class="fundo-codigo" aria-hidden="true"></canvas>
       <div class="container hero-grade">
         <div class="hero-texto">
-          <p class="selo entra">Full-stack freelance developer · Remote from Brazil</p>
+          <p class="selo entra">Websites, systems and automation for businesses · Remote from Brazil</p>
           <h1 id="titulo" class="entra" style="--atraso:.08s">I build <span class="troca-palavra" data-palavras="websites|systems|bots|automations">websites</span> that give your team its hours back.</h1>
           <p class="lead entra" style="--atraso:.16s">Websites, online stores, platforms with payments, internal systems, chatbots and
             automations, running in production for real businesses. You talk directly to the person building it.</p>
@@ -106,13 +105,13 @@
             <span class="icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/></svg></span>
             <h3>Websites &amp; landing pages</h3>
             <p>Fast, mobile-first sites with SEO and a simple panel so you can edit texts and publish posts yourself.</p>
-            <ul><li>Business sites</li><li>Blogs &amp; CMS</li><li>SEO</li></ul>
+            <ul><li>Business sites</li><li>Blogs &amp; CMS</li><li>Google search</li></ul>
           </li>
           <li class="servico revela" style="--atraso:.05s">
             <span class="icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 7h12l-1.2 10.2a2 2 0 0 1-2 1.8H9.2a2 2 0 0 1-2-1.8L6 7Z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg></span>
             <h3>Online stores &amp; payments</h3>
             <p>Stores and checkouts with card and instant payments, shipping by postal code, coupons and a sales dashboard.</p>
-            <ul><li>E-commerce</li><li>Checkout</li><li>Webhooks</li></ul>
+            <ul><li>Online store</li><li>Card payments</li><li>Coupons</li></ul>
           </li>
           <li class="servico revela" style="--atraso:.1s">
             <span class="icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5 12 3l8 3.5-8 3.5-8-3.5Z"/><path d="M7 8.2v5.3c0 1.7 2.2 3 5 3s5-1.3 5-3V8.2"/><path d="M20 6.5v6"/></svg></span>
@@ -124,7 +123,7 @@
             <span class="icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>
             <h3>Internal systems &amp; dashboards</h3>
             <p>Point of sale, intranets, scheduling and reporting tools built around how your team actually works.</p>
-            <ul><li>POS</li><li>Intranet</li><li>Reports</li></ul>
+            <ul><li>Point of sale</li><li>Scheduling</li><li>Reports</li></ul>
           </li>
           <li class="servico revela">
             <span class="icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12Z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01"/></svg></span>
@@ -136,7 +135,7 @@
             <span class="icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.5 6H14a4 4 0 0 1 4 4v5.5M15.5 18H10a4 4 0 0 1-4-4V8.5"/></svg></span>
             <h3>Automation &amp; integrations</h3>
             <p>Connect forms, spreadsheets, email, invoicing and third-party systems so data moves without retyping.</p>
-            <ul><li>APIs</li><li>Email</li><li>Spreadsheets</li></ul>
+            <ul><li>Spreadsheets</li><li>Email</li><li>Invoicing</li></ul>
           </li>
           <li class="servico revela" style="--atraso:.1s">
             <span class="icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></span>
@@ -180,10 +179,11 @@
               </div>
               <div>
                 <dt>How it runs</dt>
-                <dd>The staff portal and online booking are in daily use. The portal runs in Docker on the clinic's own
-                  server, with daily off-site backups and Telegram alerts if it goes down.</dd>
+                <dd>The staff portal and online booking are in daily use. The portal runs on the clinic's own server,
+                  with daily off-site backups and a phone alert if it goes down.</dd>
               </div>
             </dl>
+            <a class="parecido js-whatsapp" href="https://wa.me/5579981677954" data-mensagem="Hi Nickolas, I saw the imaging clinic platform on your website and I&#x27;d like something similar for my business." target="_blank" rel="noopener">I want something similar<span class="so-leitor"> to the imaging clinic platform</span> <span aria-hidden="true">→</span></a>
           </div>
           <div class="caso-visual" aria-label="Parts of the platform">
             <div class="etapa"><b>1</b><div><strong>Online exam booking</strong><span>Real availability from the clinic's system.</span></div></div>
@@ -203,7 +203,8 @@
             <p class="projeto-tipo"><span class="vivo">In production</span><span>Restaurant</span></p>
             <h3>Offline point of sale for a beach bar</h3>
             <p>Table map, tabs, kitchen printing and checkout by cash, card or instant payment, driven by keyboard shortcuts. Runs with no internet.</p>
-            <ul class="tags"><li>Python</li><li>Local web app</li><li>Thermal printing</li></ul>
+            <ul class="tags"><li>Works offline</li><li>Prints to the kitchen</li><li>Cash, card or instant pay</li></ul>
+            <a class="parecido js-whatsapp" href="https://wa.me/5579981677954" data-mensagem="Hi Nickolas, I saw the restaurant point of sale on your website and I&#x27;d like something similar for my business." target="_blank" rel="noopener">I want something similar<span class="so-leitor"> to the restaurant point of sale</span> <span aria-hidden="true">→</span></a>
             </div>
           </li>
           <li class="vitrine" data-projeto="estudos">
@@ -215,7 +216,8 @@
             <p class="projeto-tipo"><span>Education · Exam prep</span></p>
             <h3>Two study platforms with subscriptions</h3>
             <p>Lessons, timed mock exams, performance tracking and a teacher panel. Online payments, two-factor login, encrypted video and PDFs, plus Windows and Android apps.</p>
-            <ul class="tags"><li>Node.js</li><li>SQLite</li><li>Payments</li><li>Docker</li></ul>
+            <ul class="tags"><li>Online subscriptions</li><li>Timed practice exams</li><li>Phone &amp; PC apps</li></ul>
+            <a class="parecido js-whatsapp" href="https://wa.me/5579981677954" data-mensagem="Hi Nickolas, I saw the subscription study platforms on your website and I&#x27;d like something similar for my business." target="_blank" rel="noopener">I want something similar<span class="so-leitor"> to the subscription study platforms</span> <span aria-hidden="true">→</span></a>
             </div>
           </li>
           <li class="vitrine" data-projeto="estrelas">
@@ -227,7 +229,8 @@
             <p class="projeto-tipo"><span>E-commerce · Gifts</span></p>
             <h3>Star certificate store</h3>
             <p>Customers pick a real star from a 118k-star catalog, pay online and receive a PDF certificate and a personal page with a sky map.</p>
-            <ul class="tags"><li>React</li><li>Supabase</li><li>Mercado Pago</li><li>PDF</li></ul>
+            <ul class="tags"><li>Online payment</li><li>PDF certificate</li><li>Star map</li></ul>
+            <a class="parecido js-whatsapp" href="https://wa.me/5579981677954" data-mensagem="Hi Nickolas, I saw the star certificate store on your website and I&#x27;d like something similar for my business." target="_blank" rel="noopener">I want something similar<span class="so-leitor"> to the star certificate store</span> <span aria-hidden="true">→</span></a>
             </div>
           </li>
           <li class="vitrine" data-projeto="psicologas">
@@ -239,7 +242,8 @@
             <p class="projeto-tipo"><span>Healthcare professionals</span></p>
             <h3>Websites with a self-service panel</h3>
             <p>Sites and blogs for psychologists, pre-rendered for search and link previews, with a panel where they publish posts and edit texts.</p>
-            <ul class="tags"><li>React</li><li>Supabase</li><li>CMS</li><li>Vercel</li></ul>
+            <ul class="tags"><li>Ready for Google</li><li>She edits it herself</li><li>Built for mobile</li></ul>
+            <a class="parecido js-whatsapp" href="https://wa.me/5579981677954" data-mensagem="Hi Nickolas, I saw the websites for healthcare professionals on your website and I&#x27;d like something similar for my business." target="_blank" rel="noopener">I want something similar<span class="so-leitor"> to the websites for healthcare professionals</span> <span aria-hidden="true">→</span></a>
             </div>
           </li>
         </ul>
@@ -249,75 +253,70 @@
             <p class="projeto-tipo"><span class="vivo">In production</span><span>Medical clinic</span></p>
             <h3>WhatsApp patient intake and e&#8209;invoicing</h3>
             <p>An assistant collects each patient's complaint and details on WhatsApp; the front desk gets a summary and the service invoice is issued from the same data.</p>
-            <ul class="tags"><li>WhatsApp</li><li>Automation</li><li>E&#8209;invoicing</li></ul>
+            <ul class="tags"><li>Answers on WhatsApp</li><li>Summary for the front desk</li><li>Invoices without retyping</li></ul>
+            <a class="parecido js-whatsapp" href="https://wa.me/5579981677954" data-mensagem="Hi Nickolas, I saw the WhatsApp patient intake on your website and I&#x27;d like something similar for my business." target="_blank" rel="noopener">I want something similar<span class="so-leitor"> to the WhatsApp patient intake</span> <span aria-hidden="true">→</span></a>
           </li>
           <li class="projeto revela" data-projeto="placas">
             <p class="projeto-tipo"><span class="vivo">In production</span><span>Physical NFC/QR plates</span></p>
             <h3>Dynamic redirects for printed plates</h3>
-            <p>Each printed plate points to a fixed link whose destination can change at any time, managed from an admin panel. Covered by 147 automated tests.</p>
-            <ul class="tags"><li>Node.js</li><li>Express</li><li>PostgreSQL</li><li>Vercel</li></ul>
+            <p>Each printed plate points to a fixed link whose destination can change at any time, managed from an admin panel. The printed plate keeps working.</p>
+            <ul class="tags"><li>NFC &amp; QR codes</li><li>Change without reprinting</li><li>Simple panel</li></ul>
+            <a class="parecido js-whatsapp" href="https://wa.me/5579981677954" data-mensagem="Hi Nickolas, I saw the dynamic links for NFC/QR plates on your website and I&#x27;d like something similar for my business." target="_blank" rel="noopener">I want something similar<span class="so-leitor"> to the dynamic links for NFC/QR plates</span> <span aria-hidden="true">→</span></a>
           </li>
           <li class="projeto revela" data-projeto="lojas">
             <p class="projeto-tipo"><span>E-commerce · Retail &amp; food</span></p>
             <h3>Online stores with checkout</h3>
             <p>Stores with catalog, cart and checkout. Depending on the client: shipping by postal code, coupons, online payment and a sales dashboard.</p>
-            <ul class="tags"><li>Django</li><li>Spring Boot</li><li>PostgreSQL</li><li>Mercado Pago</li></ul>
+            <ul class="tags"><li>Shipping by postal code</li><li>Coupons</li><li>Sales dashboard</li></ul>
+            <a class="parecido js-whatsapp" href="https://wa.me/5579981677954" data-mensagem="Hi Nickolas, I saw the online stores with checkout on your website and I&#x27;d like something similar for my business." target="_blank" rel="noopener">I want something similar<span class="so-leitor"> to the online stores with checkout</span> <span aria-hidden="true">→</span></a>
           </li>
           <li class="projeto revela" data-projeto="bot-ofertas">
             <p class="projeto-tipo"><span>Affiliate marketing</span></p>
             <h3>Telegram deals bot</h3>
             <p>Posts offers to Telegram channels on a schedule from several marketplaces, with AI captions, an approval queue and click tracking.</p>
-            <ul class="tags"><li>Python</li><li>Telegram API</li><li>AI</li><li>Docker</li></ul>
+            <ul class="tags"><li>Posts on its own</li><li>AI captions</li><li>Click tracking</li></ul>
+            <a class="parecido js-whatsapp" href="https://wa.me/5579981677954" data-mensagem="Hi Nickolas, I saw the Telegram deals bot on your website and I&#x27;d like something similar for my business." target="_blank" rel="noopener">I want something similar<span class="so-leitor"> to the Telegram deals bot</span> <span aria-hidden="true">→</span></a>
           </li>
           <li class="projeto revela" data-projeto="app-rede">
             <p class="projeto-tipo"><span>Open source · Android</span></p>
             <h3>Network monitor app</h3>
             <p>Tracks devices on a local network: uptime, latency charts, offline alerts, Wake-on-LAN and PDF reports.</p>
-            <ul class="tags"><li>Kotlin</li><li>Room</li><li>Material 3</li></ul>
+            <ul class="tags"><li>Alerts when it drops</li><li>PDF reports</li><li>Open source</li></ul>
           </li>
         </ul>
         <p class="mais-github">More code on <a href="https://github.com/N1ck0l" target="_blank" rel="noopener">GitHub</a>.
           Most client work is in private repositories.</p>
-      </div>
-    </section>
-
-    <section class="secao" id="story" aria-labelledby="t-historia">
-      <div class="container historia-grade">
-        <div>
-          <p class="rotulo">03 — Story</p>
-          <h2 id="t-historia" class="acende">From Python games to systems that run every day.</h2>
-          <p class="intro revela">I learned by building. Each step added a new tool, and today I use all of them on client
-            projects.</p>
+        <div class="cta-meio revela">
+          <p>Have something similar to solve in your business?</p>
+          <a class="btn btn-primario js-whatsapp" href="https://wa.me/5579981677954" target="_blank" rel="noopener">Talk about my project</a>
         </div>
-        <ol class="linha-tempo">
-          <li><time>2022</time><strong>First games in Python</strong><p>Where it started: logic, screens and a lot of trial and error.</p></li>
-          <li><time>2023</time><strong>First blog</strong><p>The first site online, with real content published.</p></li>
-          <li><time>2026</time><strong>Network monitor and Android app</strong><p>A native Kotlin app, released as open source.</p></li>
-          <li><time>2026</time><strong>First client websites</strong><p>Sites and stores for professionals and small businesses.</p></li>
-          <li><time>2026</time><strong>Systems in production</strong><p>The imaging clinic platform and the restaurant POS, used every day.</p></li>
-          <li><time>Today</time><strong>Platforms with payments</strong><p>Subscriptions, checkout and member areas, from server to app.</p></li>
-        </ol>
       </div>
     </section>
 
-    <section class="secao secao-areia" id="stack" aria-labelledby="t-stack">
-      <div class="container">
-        <p class="rotulo">04 — Stack</p>
-        <h2 id="t-stack" class="acende">Tools I ship with.</h2>
-        <div class="stack">
-          <div class="revela"><h3>Front end</h3><p>JavaScript, TypeScript, React, Vite, Tailwind CSS, HTML and CSS</p></div>
-          <div class="revela" style="--atraso:.05s"><h3>Back end</h3><p>Node.js, Express, Python, Django, Java, Spring Boot</p></div>
-          <div class="revela" style="--atraso:.1s"><h3>Data</h3><p>PostgreSQL, SQLite, Supabase, Redis</p></div>
-          <div class="revela"><h3>Payments</h3><p>Mercado Pago, InfinitePay, Asaas, instant payments (Pix)</p></div>
-          <div class="revela" style="--atraso:.05s"><h3>Infrastructure</h3><p>Docker, Caddy, Linux VPS, Vercel, Netlify, Cloudflare Workers, AWS</p></div>
-          <div class="revela" style="--atraso:.1s"><h3>Automation &amp; apps</h3><p>Playwright, Telegram and WhatsApp bots, AI APIs, Kotlin for Android</p></div>
+    <section class="secao" id="about" aria-labelledby="t-sobre">
+      <div class="container sobre-grade">
+        <div>
+          <p class="rotulo">03 — About me</p>
+          <h2 id="t-sobre" class="acende">The person you talk to is the person who builds it.</h2>
+        </div>
+        <div class="sobre-texto revela">
+          <p>I'm Nickolas, a developer based in Brazil. Today I have systems running at a diagnostic imaging clinic,
+            a medical practice and a beach bar's point of sale, plus online stores, study platforms and websites for
+            healthcare professionals.</p>
+          <p>I work alone on purpose: the same person understands your problem, writes the system, launches it and
+            trains your team. No middlemen, and nothing lost along the way.</p>
+          <ul class="sobre-fatos">
+            <li><strong>4</strong><span>systems in production at real businesses</span></li>
+            <li><strong>1</strong><span>person from the first call to launch</span></li>
+            <li><strong>30 min</strong><span>free first call to get started</span></li>
+          </ul>
         </div>
       </div>
     </section>
 
     <section class="secao secao-escura" id="process" aria-labelledby="t-processo">
       <div class="container">
-        <p class="rotulo">05 — Process</p>
+        <p class="rotulo">04 — Process</p>
         <h2 id="t-processo" class="acende">How we'd work together.</h2>
         <ol class="passos">
           <li class="revela"><h3>Free call</h3><p>30 minutes to understand your business, what slows your team down and what a good result looks like.</p></li>
@@ -330,7 +329,7 @@
 
     <section class="secao" id="faq" aria-labelledby="t-duvidas">
       <div class="container">
-        <p class="rotulo">06 — FAQ</p>
+        <p class="rotulo">05 — FAQ</p>
         <h2 id="t-duvidas" class="acende">Common questions.</h2>
         <div class="duvidas">
           <details class="revela">
@@ -382,13 +381,19 @@
     </div>
   </footer>
 
+  <a class="whatsapp-fixo js-whatsapp" href="https://wa.me/5579981677954" target="_blank" rel="noopener">
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.66 15l-1.3 4.76 4.88-1.28A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.18-1.14l-.3-.18-2.9.76.78-2.83-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.14c-.25-.12-1.46-.72-1.69-.8-.23-.09-.39-.13-.56.12-.16.24-.64.8-.78.96-.15.17-.29.19-.54.06a6.7 6.7 0 0 1-3.32-2.9c-.25-.43.25-.4.71-1.33.08-.16.04-.3-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.4-.41-.56-.42h-.48a.92.92 0 0 0-.66.31 2.78 2.78 0 0 0-.87 2.07 4.83 4.83 0 0 0 1.01 2.57 11.06 11.06 0 0 0 4.24 3.74c1.58.68 2.2.74 2.99.62.48-.07 1.46-.6 1.67-1.18.2-.58.2-1.07.15-1.18-.07-.1-.23-.16-.48-.28Z"/></svg>
+    Message me on WhatsApp
+  </a>
+
   <script src="../assets/site.js"></script>
   <script>
     (function () {
       var MENSAGEM = "Hi Nickolas, I found your website and I'd like to talk about a project.";
       var links = document.querySelectorAll(".js-whatsapp");
       for (var i = 0; i < links.length; i++) {
-        links[i].href = "https://wa.me/5579981677954?text=" + encodeURIComponent(MENSAGEM);
+        var texto = links[i].getAttribute("data-mensagem") || MENSAGEM;
+        links[i].href = "https://wa.me/5579981677954?text=" + encodeURIComponent(texto);
       }
     })();
   </script>

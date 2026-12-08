@@ -13,6 +13,11 @@ PASTA_SITE = Path(__file__).resolve().parent.parent
 PAGINA = PASTA_SITE / "en" / "index.html"
 EM_PRODUCAO = {"clinica-imagem", "restaurante", "triagem", "placas"}
 SLUGS = EM_PRODUCAO | {"estudos", "estrelas", "lojas", "psicologas", "bot-ofertas", "app-rede"}
+COM_PARECIDO = SLUGS - {"app-rede"}  # o app de rede é código aberto, não serviço
+# nomes de ferramenta que o dono do negócio não precisa ler
+JARGAO = {"Node.js", "React", "Docker", "Supabase", "PostgreSQL", "Python", "Kotlin", "Django", "Spring Boot",
+          "Express", "SQLite", "Vercel", "Room", "Material 3", "Full-stack", "full-stack", "APIs", "Webhooks",
+          "Telegram API", "Local web app"}
 
 if PLAYWRIGHT_OK:
     from playwright.sync_api import sync_playwright
@@ -31,6 +36,22 @@ class TestIngles(unittest.TestCase):
         self.assertEqual(canonical, ["https://n1ck0l.github.io/automacoes/en/"])
         dados = json.loads(self.doc.scripts[0])
         self.assertEqual(dados["url"], canonical[0])
+
+    def test_secoes(self):
+        for secao in ("services", "work", "about", "process", "faq", "contact"):
+            self.assertIn(secao, self.doc.ids, secao)
+        for removida in ("story", "stack"):
+            self.assertNotIn(removida, self.doc.ids, removida)
+        self.assertNotIn("linha-tempo", self.html)
+
+    def test_etiquetas_e_selo_falam_com_o_dono_do_negocio(self):
+        etiquetas = re.findall(r'<ul class="tags">(.*?)</ul>', self.html, re.S)
+        etiquetas += re.findall(r'<li class="servico.*?<ul>(.*?)</ul>', self.html, re.S)
+        textos = {t.strip() for bloco in etiquetas for t in re.findall(r"<li>(.*?)</li>", bloco)}
+        self.assertTrue(textos)
+        self.assertEqual(textos & JARGAO, set())
+        selo = re.search(r'<p class="selo[^"]*">(.*?)</p>', self.html).group(1)
+        self.assertNotIn("ull-stack", selo)
 
     def test_ids_unicos(self):
         repetidos = {i for i in self.doc.ids if self.doc.ids.count(i) > 1}
@@ -120,6 +141,40 @@ class TestInglesNavegador(unittest.TestCase):
         com_selo = pagina.eval_on_selector_all(
             "[data-projeto]", "els => els.filter(e => e.querySelector('.vivo')).map(e => e.dataset.projeto)")
         self.assertEqual(set(com_selo), EM_PRODUCAO)
+
+    def test_projetos_tem_mensagem_propria_no_whatsapp(self):
+        pagina, _, _ = self._abrir()
+        mensagens = pagina.eval_on_selector_all("[data-projeto]", """els => Object.fromEntries(els.map(e => {
+            const a = e.querySelector('.js-whatsapp');
+            return [e.dataset.projeto, a ? new URL(a.href).searchParams.get('text') : null];
+        }))""")
+        self.assertEqual({k for k, v in mensagens.items() if v}, COM_PARECIDO)
+        for projeto in COM_PARECIDO:
+            self.assertTrue(mensagens[projeto].startswith("Hi Nickolas, I saw"), projeto)
+        self.assertEqual(len(set(mensagens[p] for p in COM_PARECIDO)), len(COM_PARECIDO))
+
+    def test_chamada_para_conversa_depois_dos_projetos(self):
+        pagina, _, _ = self._abrir()
+        self.assertEqual(pagina.locator("#work .cta-meio .js-whatsapp").count(), 1)
+
+    def test_menu_no_celular_mostra_so_tres_itens(self):
+        pagina, _, _ = self._abrir(largura=375)
+        visiveis = pagina.eval_on_selector_all(".pilula a", "els => els.filter(a => a.offsetWidth).map(a => a.textContent.trim())")
+        self.assertEqual(visiveis, ["Services", "Work", "Contact"])
+        self.assertLessEqual(pagina.evaluate("(() => { const n = document.querySelector('.pilula'); return n.scrollWidth - n.clientWidth })()"), 0)
+
+    def test_botao_fixo_do_whatsapp_no_celular(self):
+        pagina, _, _ = self._abrir(largura=375)
+        visivel = """(() => { const b = document.querySelector('.whatsapp-fixo'); if (!b) return null;
+            const r = b.getBoundingClientRect(); const c = getComputedStyle(b);
+            return c.display !== 'none' && r.height > 0 && c.visibility !== 'hidden' && c.opacity !== '0'; })()"""
+        self.assertIs(pagina.evaluate(visivel), False)
+        pagina.evaluate("document.getElementById('services').scrollIntoView()")
+        pagina.wait_for_function("document.querySelector('.whatsapp-fixo')?.classList.contains('mostrar')", timeout=3000)
+        pagina.wait_for_timeout(400)
+        self.assertIs(pagina.evaluate(visivel), True)
+        texto = parse_qs(urlparse(pagina.locator(".whatsapp-fixo").get_attribute("href")).query)["text"][0]
+        self.assertTrue(texto.startswith("Hi Nickolas"))
 
     def test_sem_rolagem_horizontal_em_320px(self):
         pagina, _, _ = self._abrir(largura=320)
