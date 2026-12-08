@@ -93,10 +93,13 @@
     }
     aoRolar.push(function () {
       var alto = window.innerHeight;
+      // No fim da página, o que está na tela acende inteiro (o último título não chega ao meio da tela).
+      var noFim = window.scrollY + alto >= document.documentElement.scrollHeight - 4;
       titulos.forEach(function (t) {
         var r = t.getBoundingClientRect();
         if (r.bottom < -alto || r.top > alto * 2) return;
         var progresso = limitar((alto * 0.9 - r.top) / (alto * 0.45), 0, 1);
+        if (noFim && r.top < alto) progresso = 1;
         var palavras = t.querySelectorAll(".palavra");
         var acesas = Math.round(progresso * palavras.length);
         for (var i = 0; i < palavras.length; i++) palavras[i].classList.toggle("acesa", i < acesas);
@@ -317,6 +320,12 @@
     iniciarTrocaPalavra();
     iniciarFundoCodigo();
     agendarRolagem();
+    // Entrada do topo: dois quadros depois, para a transição partir do estado oculto.
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        todos(".hero").forEach(function (h) { h.classList.add("pronto"); });
+      });
+    });
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar);
