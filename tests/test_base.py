@@ -44,6 +44,18 @@ class TestBaseEstatico(unittest.TestCase):
             self.assertIn('<symbol id="i-whatsapp"', html)
             self.assertGreaterEqual(html.count('<use href="#i-whatsapp"'), 3)
 
+    def test_botao_pausar_no_rodape(self):
+        for pagina in COM_ASSETS:
+            html = pagina.read_text(encoding="utf-8")
+            rodape = re.search(r'<footer class="rodape">.*?</footer>', html, re.S).group(0)
+            self.assertRegex(rodape, r'<button class="pausar-movimento" type="button" aria-pressed="false">(Pausar animações|Pause animations)</button>',
+                             str(pagina.parent.relative_to(PASTA_SITE)))
+
+    def test_entradas_variadas(self):
+        for pagina in PAGINAS:
+            entradas = set(re.findall(r'data-entra="([a-z]+)"', pagina.read_text(encoding="utf-8")))
+            self.assertEqual(entradas, {"abre", "escala", "lado"}, pagina.parent.name)
+
 
 class TestPreviasEGoogle(unittest.TestCase):
     @staticmethod

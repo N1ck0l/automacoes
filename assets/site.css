@@ -50,7 +50,14 @@
   --fonte-titulo: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
   --fonte-serifa: "Instrument Serif", Georgia, serif;
   --fonte-mono: "JetBrains Mono", ui-monospace, monospace;
+  /* Fichas de movimento: durações e curvas usadas em todo o site */
+  --dur-1: .2s;
+  --dur-2: .45s;
+  --dur-3: .8s;
+  --dur-4: 1.2s;
   --suave-saida: cubic-bezier(.2, .7, .2, 1);
+  --suave-entra: cubic-bezier(.6, 0, .8, .3);
+  --mola: cubic-bezier(.3, 1.4, .5, 1);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -212,8 +219,33 @@ a { color: inherit; }
 .js .linha-tempo li.visivel { opacity: 1; transform: none; }
 
 /* ---------- Revelar ao rolar ---------- */
+/* data-entra escolhe a entrada: sobe (padrão), abre (cenas e destaques), escala (cartões e capturas), lado (texto ao lado de imagem). */
 .js .revela { opacity: 0; transform: translateY(26px); transition: opacity .7s ease, transform .7s var(--suave-saida); transition-delay: var(--atraso, 0s); }
-.js .revela.visivel { opacity: 1; transform: none; }
+.js .revela[data-entra="abre"] { transform: scale(1.06); transition-duration: var(--dur-4); }
+.js .revela[data-entra="escala"] { transform: scale(.94); transition-duration: var(--dur-3); }
+.js .revela[data-entra="lado"] { transform: translateX(-30px); transition-duration: var(--dur-3); }
+/* da direita só quando o texto está à direita (telas largas); vindo da direita no celular, abriria rolagem lateral */
+@media (min-width: 901px) {
+  .js :where(.vitrine:nth-child(even)) .revela[data-entra="lado"] { transform: translateX(30px); }
+}
+.js .revela.visivel, .js .revela.visivel[data-entra] { opacity: 1; transform: none; }
+
+/* ---------- Paralaxe ligada à rolagem (só onde o navegador suporta) ---------- */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .js:not(.sem-movimento) .moldura, .js:not(.sem-movimento) .cena {
+      animation: paralaxe linear both; animation-timeline: view(); animation-range: cover;
+    }
+    .js:not(.sem-movimento) .moldura-segunda { animation-name: paralaxe-forte; }
+  }
+}
+@keyframes paralaxe { from { translate: 0 40px; } to { translate: 0 -40px; } }
+@keyframes paralaxe-forte { from { translate: 0 80px; } to { translate: 0 -80px; } }
+
+/* ---------- Troca entre páginas ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+}
 
 /* ---------- Molduras das capturas ---------- */
 .moldura { margin: 0; position: relative; }
@@ -251,12 +283,29 @@ a { color: inherit; }
 /* ---------- Movimento reduzido: tudo no estado final ---------- */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .js .revela, .js .moldura, .js .linha-tempo li { opacity: 1; transform: none; transition: none; }
+  .js .revela, .js .revela[data-entra], .js .moldura, .js .linha-tempo li { opacity: 1; transform: none; transition: none; }
   .js .acende .palavra { opacity: 1; transition: none; }
   .js .linha-tempo { --progresso: 1; }
   .js .faixa ul { animation: none; flex-wrap: wrap; }
   .troca-palavra, .pilula .indicador { transition: none; }
 }
+/* Botão "pausar animações": mesmo resultado, escolhido pela pessoa e guardado no navegador */
+.js.sem-movimento { scroll-behavior: auto; }
+.js.sem-movimento .revela, .js.sem-movimento .revela[data-entra], .js.sem-movimento .moldura,
+.js.sem-movimento .linha-tempo li { opacity: 1; transform: none; transition: none; }
+.js.sem-movimento .acende .palavra { opacity: 1; transition: none; }
+.js.sem-movimento .linha-tempo { --progresso: 1; }
+.js.sem-movimento .faixa ul { animation-play-state: paused; }
+
+.pausar-movimento { display: none; }
+.js .pausar-movimento {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0; border: 0; background: none;
+  color: inherit; font: inherit; cursor: pointer; text-decoration: underline; text-decoration-color: rgba(247, 245, 240, .3);
+  text-underline-offset: 4px;
+}
+.pausar-movimento::before { content: ""; width: 10px; height: 10px; border-left: 3px solid currentColor; border-right: 3px solid currentColor; box-sizing: border-box; }
+.pausar-movimento[aria-pressed="true"]::before { border-width: 5px 0 5px 9px; border-style: solid; border-color: transparent transparent transparent currentColor; width: 0; height: 0; }
+.pausar-movimento:hover { color: var(--menta); }
 
 /* =====================================================================
    Página (layout compartilhado por / e /en/)
@@ -382,6 +431,15 @@ p { margin: 0; }
   transition: transform .35s var(--suave-saida), box-shadow .35s ease;
 }
 .servico:hover { transform: translateY(-4px); box-shadow: 0 18px 40px -22px rgba(10, 26, 20, .35); }
+@media (hover: hover) {
+  .servico, .projeto { position: relative; isolation: isolate; overflow: hidden; }
+  .servico::before, .projeto::before {
+    content: ""; position: absolute; left: -160px; top: -160px; z-index: -1; width: 320px; height: 320px; border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(52, 211, 153, .16), transparent); pointer-events: none;
+    transform: translate(var(--brilho-x, -999px), var(--brilho-y, -999px)); opacity: 0; transition: opacity var(--dur-2) ease;
+  }
+  .servico:hover::before, .projeto:hover::before { opacity: 1; }
+}
 .servico .icone { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 12px; background: var(--tinta); color: var(--menta); margin-bottom: 18px; }
 .servico .icone svg { width: 24px; height: 24px; }
 .servico p { margin-top: 10px; color: var(--suave); font-size: 15.5px; }
@@ -511,6 +569,8 @@ p { margin: 0; }
 .duvidas summary::after { content: "+"; position: absolute; right: 22px; top: 50%; transform: translateY(-50%); font: 400 26px/1 var(--fonte-texto); color: var(--menta-escura); transition: transform .3s var(--suave-saida); }
 .duvidas details[open] summary::after { transform: translateY(-50%) rotate(45deg); }
 .duvidas details p { padding: 0 22px 22px; color: var(--suave); }
+.js:not(.sem-movimento) .duvidas details[open] > p { animation: abre-resposta var(--dur-2) var(--suave-saida); }
+@keyframes abre-resposta { from { opacity: 0; transform: translateY(-8px); } }
 
 /* Contato */
 .contato { position: relative; overflow: hidden; padding: clamp(90px, 12vw, 160px) 0; background: var(--tinta); color: var(--papel); text-align: center; }
@@ -555,4 +615,6 @@ p { margin: 0; }
 @media (prefers-reduced-motion: reduce) {
   .js .hero .entra { opacity: 1; transform: none; transition: none; }
   .btn, .servico, .parecido span[aria-hidden], .js .whatsapp-fixo, .js .whatsapp-fixo.mostrar, .js body::after, .pilula { transition: none; }
+  .js .duvidas details[open] > p { animation: none; }
+  .servico::before, .projeto::before { display: none; }
 }

@@ -9,6 +9,13 @@
   var semMovimento = !!(consultaMovimento && consultaMovimento.matches);
   var temIO = "IntersectionObserver" in window;
 
+  /* Pausa escolhida pela pessoa (botão .pausar-movimento), guardada entre visitas. */
+  var CHAVE_MOVIMENTO = "movimento";
+  try { if (localStorage.getItem(CHAVE_MOVIMENTO) === "pausado") raiz.classList.add("sem-movimento"); } catch (e) { /* sem armazenamento */ }
+  function pausado() { return raiz.classList.contains("sem-movimento"); }
+  function parado() { return semMovimento || pausado(); }
+  window.__movimento = { pausado: pausado() };
+
   function todos(seletor, base) {
     return Array.prototype.slice.call((base || document).querySelectorAll(seletor));
   }
@@ -55,6 +62,10 @@
       });
     }, { threshold: 0.12, rootMargin: "0px 0px -6% 0px" });
     itens.forEach(function (el) { io.observe(el); });
+    document.addEventListener("movimento", function () {
+      if (!pausado()) return;
+      itens.forEach(function (el) { el.classList.add("visivel"); io.unobserve(el); });
+    });
   }
 
   /* ---------- Palavra que troca ---------- */
@@ -68,7 +79,7 @@
         new IntersectionObserver(function (e) { visivel = e[0].isIntersecting; }).observe(el);
       }
       setInterval(function () {
-        if (!visivel || document.hidden) return;
+        if (!visivel || document.hidden || pausado()) return;
         el.classList.add("saindo");
         setTimeout(function () {
           indice = (indice + 1) % palavras.length;
@@ -132,7 +143,7 @@
       var alto = window.innerHeight;
       linhas.forEach(function (ol) {
         var r = ol.getBoundingClientRect();
-        var progresso = limitar((alto * 0.75 - r.top) / Math.max(r.height, 1), 0, 1);
+        var progresso = pausado() ? 1 : limitar((alto * 0.75 - r.top) / Math.max(r.height, 1), 0, 1);
         ol.style.setProperty("--progresso", progresso.toFixed(3));
         todos("li", ol).forEach(function (li) {
           if (li.offsetTop <= progresso * r.height + 4) li.classList.add("visivel");
@@ -313,7 +324,7 @@
     }
 
     function atualizar() {
-      var deve = naTela && !document.hidden && !semMovimento;
+      var deve = naTela && !document.hidden && !parado();
       if (deve && !estado.rodando) {
         estado.rodando = true;
         ultimo = 0;
@@ -340,6 +351,7 @@
       }).observe(canvas);
     }
     document.addEventListener("visibilitychange", atualizar);
+    document.addEventListener("movimento", atualizar);
     var area = canvas.parentElement;
     if (area && !semMovimento) {
       area.addEventListener("pointermove", function (e) {
@@ -352,6 +364,71 @@
     atualizar();
   }
 
+  /* ---------- Botão para pausar as animações ---------- */
+  function iniciarPausa() {
+    var botoes = todos(".pausar-movimento");
+    function mostrar() {
+      botoes.forEach(function (b) { b.setAttribute("aria-pressed", pausado() ? "true" : "false"); });
+    }
+    botoes.forEach(function (b) {
+      b.addEventListener("click", function () {
+        raiz.classList.toggle("sem-movimento");
+        try {
+          if (pausado()) localStorage.setItem(CHAVE_MOVIMENTO, "pausado");
+          else localStorage.removeItem(CHAVE_MOVIMENTO);
+        } catch (e) { /* sem armazenamento: vale só nesta visita */ }
+        window.__movimento.pausado = pausado();
+        mostrar();
+        document.dispatchEvent(new CustomEvent("movimento"));
+        agendarRolagem();
+      });
+    });
+    mostrar();
+  }
+
+  /* ---------- Números que contam até o valor real ---------- */
+  // "30 min" conta 0 → 30 e mantém o resto do texto. Sem movimento, o número já aparece pronto.
+  function iniciarContagem() {
+    var numeros = todos(".sobre-fatos strong");
+    if (parado() || !temIO || !numeros.length) return;
+    var io = new IntersectionObserver(function (entradas) {
+      entradas.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        io.unobserve(e.target);
+        contar(e.target);
+      });
+    }, { threshold: 0.6 });
+    numeros.forEach(function (el) { io.observe(el); });
+
+    function contar(el) {
+      var final = el.textContent;
+      var m = /^(\d+)(.*)$/.exec(final);
+      if (!m || +m[1] < 2) return;
+      var alvo = +m[1], resto = m[2], inicio = null, duracao = 800;
+      function passo(agora) {
+        if (inicio === null) inicio = agora;
+        var t = Math.min(1, (agora - inicio) / duracao);
+        if (pausado()) t = 1;
+        var v = Math.round(alvo * (1 - Math.pow(1 - t, 3)));
+        el.textContent = t < 1 ? v + resto : final;
+        if (t < 1) requestAnimationFrame(passo);
+      }
+      requestAnimationFrame(passo);
+    }
+  }
+
+  /* ---------- Brilho que segue o ponteiro nos cartões ---------- */
+  function iniciarBrilho() {
+    if (semMovimento || !window.matchMedia || !window.matchMedia("(hover: hover)").matches) return;
+    todos(".servico, .projeto").forEach(function (card) {
+      card.addEventListener("pointermove", function (e) {
+        var r = card.getBoundingClientRect();
+        card.style.setProperty("--brilho-x", Math.round(e.clientX - r.left) + "px");
+        card.style.setProperty("--brilho-y", Math.round(e.clientY - r.top) + "px");
+      }, { passive: true });
+    });
+  }
+
   function iniciar() {
     iniciarLinks();
     iniciarAcende();
@@ -362,6 +439,9 @@
     iniciarRevela();
     iniciarTrocaPalavra();
     iniciarFundoCodigo();
+    iniciarPausa();
+    iniciarContagem();
+    iniciarBrilho();
     agendarRolagem();
     // Entrada do topo: dois quadros depois, para a transição partir do estado oculto.
     requestAnimationFrame(function () {

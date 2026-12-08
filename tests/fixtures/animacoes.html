@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Fixture de animações</title>
+  <script>document.documentElement.classList.add("js");</script>
   <link rel="stylesheet" href="../../assets/site.css">
 </head>
 <body>
@@ -32,7 +33,17 @@
       <li><strong>2023</strong> Segundo</li>
       <li><strong>2026</strong> Terceiro</li>
     </ol>
+    <p class="revela entrada" data-entra="sobe">Entra subindo.</p>
+    <p class="revela entrada" data-entra="abre">Entra abrindo.</p>
+    <p class="revela entrada" data-entra="escala">Entra crescendo.</p>
+    <p class="revela entrada" data-entra="lado">Entra de lado.</p>
+    <ul class="sobre-fatos"><li><strong>30 min</strong><span>de conversa</span></li></ul>
+    <ul class="servicos"><li class="servico"><h3>Cartão</h3><p>Com brilho que segue o ponteiro.</p></li></ul>
   </section>
+
+  <footer class="rodape"><div class="container">
+    <button class="pausar-movimento" type="button" aria-pressed="false">Pausar animações</button>
+  </div></footer>
 
   <script src="../../assets/site.js"></script>
 </body>
