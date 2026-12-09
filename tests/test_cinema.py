@@ -116,21 +116,30 @@ class TestCinema(unittest.TestCase):
 
     def test_janelinha_pequena_tem_um_so_jogo_de_botoes_inteiros(self):
         # a janela pequena dos projetos encolhe a barra do navegador: os três pontinhos não podem repetir nem sair cortados
-        import io
-        from PIL import Image
+        import base64
+        # lê a foto da barra dentro da própria página (canvas), para o teste não depender de Pillow
+        vermelhos = """async (b64) => {
+            const foto = new Image(); foto.src = 'data:image/png;base64,' + b64; await foto.decode();
+            const tela = document.createElement('canvas'); tela.width = foto.naturalWidth; tela.height = 16;
+            const c = tela.getContext('2d'); c.drawImage(foto, 0, 0);
+            const px = c.getImageData(0, 0, tela.width, 16).data, linhas = [];
+            for (let y = 0; y < 16; y++) { const linha = [];
+                for (let x = 0; x < tela.width; x++) { const i = (y * tela.width + x) * 4; linha.push(px[i] > 200 && px[i + 1] < 150 && px[i + 2] < 150); }
+                linhas.push(linha); }
+            return linhas;
+        }"""
         for arquivo in PAGINAS:
             pagina = self._abrir(arquivo)
             pagina.add_style_tag(content=".js .moldura { opacity: 1 !important; transform: none !important; transition: none !important; animation: none !important; }")
             alvo = pagina.locator(".ampliavel-mini .moldura-navegador").first
             alvo.scroll_into_view_if_needed()
             pagina.wait_for_timeout(300)
-            foto = Image.open(io.BytesIO(alvo.screenshot())).convert("RGB")
-            barra = foto.crop((0, 0, foto.width, 16))
-            vermelho = [[r > 200 and g < 150 and b < 150 for r, g, b in (barra.getpixel((x, y)) for x in range(barra.width))] for y in range(barra.height)]
-            colunas = [any(linha[x] for linha in vermelho) for x in range(barra.width)]
-            grupos = sum(1 for x in range(barra.width) if colunas[x] and (x == 0 or not colunas[x - 1]))
+            vermelho = pagina.evaluate(vermelhos, base64.b64encode(alvo.screenshot()).decode())
+            largura = len(vermelho[0])
+            colunas = [any(linha[x] for linha in vermelho) for x in range(largura)]
+            grupos = sum(1 for x in range(largura) if colunas[x] and (x == 0 or not colunas[x - 1]))
             self.assertEqual(grupos, 1, f"{arquivo.parent.name}: {grupos} botões vermelhos na barra")
-            linhas = [y for y in range(barra.height) if any(vermelho[y])]
+            linhas = [y for y in range(16) if any(vermelho[y])]
             self.assertGreater(min(linhas), 1, f"{arquivo.parent.name}: botão cortado em cima")
             self.assertLess(max(linhas), 14, f"{arquivo.parent.name}: botão cortado embaixo")
 
