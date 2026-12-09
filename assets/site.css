@@ -843,6 +843,15 @@ dialog.ampliar .fechar:hover { background: var(--menta); color: var(--tinta); }
   .btn { width: 100%; }
   .servico, .projeto, .passos li { padding: 20px; }
 }
+/* celular deitado: sobra pouca altura. O topo aperta e o título encolhe para o botão caber na primeira tela */
+@media (orientation: landscape) and (max-height: 480px) {
+  .hero-filme { padding-top: 68px; }
+  .hero-filme .hero-texto { padding-bottom: 14px; }
+  .hero-filme .selo { padding-block: 4px; font-size: 12px; }
+  .hero-filme h1 { margin-top: 8px; font-size: clamp(24px, 4vw, 36px); }
+  .hero-filme .lead { margin-top: 8px; font-size: 14.5px; line-height: 1.4; max-width: 76ch; }
+  .hero-filme .acoes { margin-top: 12px; }
+}
 @media (prefers-reduced-motion: reduce) {
   .js .hero .entra { opacity: 1; transform: none; transition: none; }
   .btn, .servico, .bloco-servico, .parecido span[aria-hidden], .js .whatsapp-fixo, .js .whatsapp-fixo.mostrar, .js body::after, .pilula { transition: none; }

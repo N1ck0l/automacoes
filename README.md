@@ -68,7 +68,8 @@ captura em perspectiva (a triagem usa a simulação de `/clinicas/`; o totem da 
 são as telas reais dos repositórios privados, com logo e nome do cliente desfocados e dados de exemplo); celular sem
 captura que sirva fica com a tela apagada. Tela pequena na cena recebe um recorte aproximado do sistema
 (`midia-bruta/telas/caixa-*-perto.png`), não a tela inteira encolhida: letra miúda vira rabisco. A captura
-ganha o brilho que a tela tinha na cena e um reflexo leve. Onde a tela muda durante o vídeo, entra uma gravação
+ganha o brilho que a tela tinha na cena e um reflexo leve. O filete claro que a foto deixa entre a moldura preta e a
+tela (o vidro pegando luz) é escurecido até a cor da moldura: sobre tela escura ele vira uma borda tracejada. Onde a tela muda durante o vídeo, entra uma gravação
 (`midia-bruta/telas/*-tela.mp4`): na triagem, a simulação de `/clinicas/` rodando (a conversa no celular e, no monitor,
 a ficha da recepção sendo preenchida no mesmo passo); nas outras, o próprio sistema em uso numa cópia com banco de teste
 e dados de exemplo: o caixa abre uma mesa, lança itens e fecha uma conta com troco; o totem emite uma senha; o painel das
@@ -76,7 +77,8 @@ placas abre o QR e os toques de uma placa; o site da psicóloga é rolado; no Ra
 logo e foto de cliente continuam desfocados, e o cursor é desenhado na gravação, porque a foto do navegador não o mostra.
 A captura tem de ter a proporção da tela da cena (o `telas.py` estica para caber), então é recortada antes.
 Na cena das placas, o QR do cartão é um QR de verdade, que abre este site: a IA desenha um que não abre nada e muda de um
-quadro para outro, e ele é coberto quadro a quadro antes de a tela entrar. Depois, o vídeo passa pelo `codificar.sh`. O rodapé avisa isso em toda página que usa uma cena.
+quadro para outro, e ele é coberto quadro a quadro antes de a tela entrar. O `midia-bruta/qr_confere.py` lê o código de
+volta no vídeo final, módulo por módulo, e acusa se a compressão trocou algum. Depois, o vídeo passa pelo `codificar.sh`. O rodapé avisa isso em toda página que usa uma cena.
 
 Toda cena passa pelo mesmo tratamento de cor (`VISUAL` no `codificar.sh`): menos
 saturação, meios-tons puxando para o verde-menta e cantos mais escuros. As imagens

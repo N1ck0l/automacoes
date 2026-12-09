@@ -184,6 +184,7 @@ def compor(quadro, telas, quads):
         if captura is None:
             conteudo = px * 0.1 + np.array([6, 9, 8])  # tela desligada: escura, com o mesmo reflexo
             alfa = np.asarray(mascara, float) / 255
+            cobre = np.ones_like(alfa)
         else:
             # a perspectiva amostra pixel a pixel: encolher muitas vezes direto serrilha o texto. Antes, a captura
             # desce (com filtro) para perto do tamanho que a tela tem na cena; a perspectiva só termina o serviço.
@@ -197,7 +198,8 @@ def compor(quadro, telas, quads):
             c = coeficientes(quad, [(0, 0), (w, 0), (w, h), (0, h)])
             conteudo = np.asarray(captura.transform(tamanho, Image.PERSPECTIVE, c, Image.BICUBIC), float)
             limite = Image.new("L", captura.size, 255).transform(tamanho, Image.PERSPECTIVE, c, Image.BILINEAR)
-            alfa = (np.asarray(limite, float) / 255) * (np.asarray(mascara, float) / 255)
+            cobre = np.asarray(limite, float) / 255
+            alfa = cobre * (np.asarray(mascara, float) / 255)
             # a tela acesa mantém a luz da cena (mais escura onde a tela original era mais escura), e o branco da
             # captura fica no brilho que a tela menta tinha: numa cena escura, um print estourado denuncia a montagem
             sombra = np.clip((luz / max(referencia, 1)) ** 0.6, 0.6, 1.1)[..., None]
@@ -206,6 +208,7 @@ def compor(quadro, telas, quads):
         novo = px * (1 - alfa) + conteudo * alfa
         if len(caixa) == 4:
             novo = sem_fio_menta(px, novo, conteudo, alfa, so_caixa > 0.5, quad)
+            novo = sem_filete_claro(quadro, novo, conteudo, alfa, cobre, quad)
         px = novo
     return np.clip(px + 0.5, 0, 255).astype(np.uint8)
 
@@ -224,6 +227,34 @@ def sem_fio_menta(px, novo, conteudo, alfa, tela, quad):
     onde = (np.asarray(borda)[..., None] > 0) & (parte > alfa)
     limpo = np.clip(px - parte * menta, 0, None) + parte * conteudo
     return np.where(onde, limpo, novo)
+
+
+def sem_filete_claro(quadro, novo, conteudo, alfa, cobre, quad):
+    """Entre a moldura preta e a tela, a foto tem um filete claro de 1 a 3 px (o vidro pegando luz). Não é menta,
+    então a máscara o deixa de fora e ele sobra como um tracejado claro em volta de uma captura escura. Numa faixa
+    estreita sobre a borda da tela, o que passa do escuro da moldura vizinha sai e dá lugar à captura (onde ela
+    alcança) ou à própria moldura. Canto arredondado e mão na frente da tela não mudam: ali não há claro sobre escuro."""
+    centro = quad.mean(axis=0)
+    anel = Image.new("L", (quadro.shape[1], quadro.shape[0]), 0)
+    desenho = ImageDraw.Draw(anel)
+    desenho.polygon([tuple(p) for p in quad + np.sign(quad - centro) * 3], fill=255)
+    desenho.polygon([tuple(p) for p in quad - np.sign(quad - centro) * 6], fill=0)
+    faixa = (np.asarray(anel) > 0) & (alfa[..., 0] < 0.999)
+    if not faixa.any():
+        return novo
+    # só o retângulo em volta da tela entra na conta: o filtro no quadro inteiro custa segundos por quadro
+    ys, xs = np.nonzero(faixa)
+    y0, y1, x0, x1 = max(ys.min() - 6, 0), ys.max() + 7, max(xs.min() - 6, 0), xs.max() + 7
+    aqui = (slice(y0, y1), slice(x0, x1))
+    recorte = quadro[aqui]
+    moldura = np.asarray(Image.fromarray(recorte).filter(ImageFilter.MinFilter(11)), float)  # o vizinho mais escuro
+    luz = lambda a: 0.299 * a[..., 0] + 0.587 * a[..., 1] + 0.114 * a[..., 2]
+    sobra = (np.clip((luz(recorte.astype(float)) - luz(moldura) - 12) / 30, 0, 1) * faixa[aqui])[..., None]
+    cobre = cobre[aqui][..., None]
+    por_cima = conteudo[aqui] * cobre + moldura * (1 - cobre)
+    novo = novo.copy()
+    novo[aqui] += (por_cima - novo[aqui]) * sobra
+    return novo
 
 
 def ler_argumentos():

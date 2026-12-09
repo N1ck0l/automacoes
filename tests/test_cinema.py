@@ -114,6 +114,14 @@ class TestCinema(unittest.TestCase):
             self.assertAlmostEqual(m["foto"], m["vizinha"], delta=2, msg=arquivo.parent.name)
             self.assertAlmostEqual(m["titulo"], m["titulo_vizinho"], delta=2, msg=arquivo.parent.name)
 
+    def test_celular_deitado_mostra_o_botao_na_primeira_tela(self):
+        # com o celular deitado sobra pouca altura: o título encolhe para o botão do WhatsApp caber sem rolar
+        for arquivo in PAGINAS:
+            for largura, altura in ((750, 340), (844, 390)):
+                pagina = self._abrir(arquivo, largura, altura)
+                botao = pagina.evaluate("document.querySelector('#topo .acoes .btn').getBoundingClientRect().bottom")
+                self.assertLessEqual(botao, altura, f"{arquivo.parent.name} {largura}x{altura}")
+
     def test_blocos_de_servico_sem_vao_no_fim(self):
         # os quatro blocos têm a mesma altura: nenhum termina com um vão bem maior que o dos vizinhos depois do último serviço
         sobras = """() => [...document.querySelectorAll('.bloco-servico')].map(b =>

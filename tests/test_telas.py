@@ -74,6 +74,21 @@ class TestTelas(unittest.TestCase):
         sobra = (g - r > 8).sum()
         self.assertLess(sobra, 10, f"{sobra} pixels esverdeados em volta da tela")
 
+    def test_filete_claro_entre_moldura_e_tela_nao_sobra_tracejado(self):
+        # nas fotos, entre a moldura preta e a tela há um filete claro de 1 a 2 px (o vidro pegando luz). Ele não é
+        # menta, então ficava de fora da máscara e sobrava como um tracejado claro em volta de uma captura escura
+        quadro = Image.new("RGB", QUADRO, FUNDO)
+        desenho = ImageDraw.Draw(quadro)
+        desenho.polygon([(188, 88), (452, 98), (442, 272), (178, 262)], fill=(20, 20, 20))  # a moldura do aparelho
+        desenho.polygon([(198, 98), (442, 108), (432, 262), (188, 252)], fill=(214, 218, 212))  # o filete claro
+        desenho.polygon(TELA, fill=MENTA)
+        quadro.filter(ImageFilter.GaussianBlur(0.6)).save(self.quadro)
+        Image.new("RGB", (320, 200), (40, 20, 60)).save(self.captura)
+        px = self._rodar("--tela", "150,80,480,290", str(self.captura)).astype(float)
+        luz = 0.299 * px[..., 0] + 0.587 * px[..., 1] + 0.114 * px[..., 2]
+        sobra = (luz[92:268, 182:448] > 110).sum()
+        self.assertLess(sobra, 10, f"{sobra} pixels claros em volta da tela")
+
     def test_captura_grande_numa_tela_pequena_nao_serrilha(self):
         # texto miúdo (listras de 1 px) encolhido muitas vezes: precisa virar um cinza liso, não um padrão de riscos
         listrada = Image.new("L", (1440, 900), 255)
