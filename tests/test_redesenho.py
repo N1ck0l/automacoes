@@ -89,8 +89,13 @@ class TestTopo(unittest.TestCase):
             html = pagina.read_text(encoding="utf-8")
             precargas = re.findall(r'<link rel="preload"[^>]*>', html)
             imagens = [p for p in precargas if 'as="image"' in p]
-            self.assertEqual(len(imagens), 1, pagina.parent.name)
-            self.assertIn("assets/cenas/topo-poster.webp", imagens[0], pagina.parent.name)
+            # uma pré-carga para cada formato de tela; a condição de uma é o contrário da outra, então só uma vale
+            self.assertEqual(len(imagens), 2, pagina.parent.name)
+            celular = "(max-width: 900px) and (max-aspect-ratio: 3/4)"
+            self.assertIn("assets/cenas/topo-celular-poster.webp", imagens[0], pagina.parent.name)
+            self.assertIn(f'media="{celular}"', imagens[0], pagina.parent.name)
+            self.assertIn("assets/cenas/topo-poster.webp", imagens[1], pagina.parent.name)
+            self.assertIn(f'media="not all and {celular}"', imagens[1], pagina.parent.name)
             self.assertFalse([p for p in precargas if 'as="video"' in p or ".mp4" in p or ".webm" in p])
             self.assertNotIn('assets/foto.webp" as="image"', html)
 
@@ -289,8 +294,10 @@ class TestRedesenhoNavegador(unittest.TestCase):
 
     def test_ao_abrir_so_baixa_o_poster_do_topo(self):
         for arquivo in PAGINAS:
-            for largura, altura, esperado in ((390, 844, "topo-celular-poster.webp"), (1440, 900, "topo-poster.webp")):
-                contexto = self.navegador.new_context(viewport={"width": largura, "height": altura}, device_scale_factor=1)
+            # celular em pé (em qualquer densidade de tela) recebe o recorte vertical; deitado e computador, a cena inteira
+            for largura, altura, densidade, esperado in ((390, 844, 1, "topo-celular-poster.webp"), (390, 844, 3, "topo-celular-poster.webp"),
+                                                         (844, 390, 3, "topo-poster.webp"), (1440, 900, 1, "topo-poster.webp")):
+                contexto = self.navegador.new_context(viewport={"width": largura, "height": altura}, device_scale_factor=densidade)
                 self.addCleanup(contexto.close)
                 pagina = contexto.new_page()
                 pedidos = []
@@ -299,7 +306,7 @@ class TestRedesenhoNavegador(unittest.TestCase):
                 pagina.goto(arquivo.resolve().as_uri())
                 pagina.wait_for_load_state("load")
                 pagina.wait_for_timeout(300)
-                nome = f"{arquivo.parent.name} {largura}px: {pedidos}"
+                nome = f"{arquivo.parent.name} {largura}x{altura} @{densidade}: {pedidos}"
                 self.assertEqual(pedidos[0], esperado, nome)
                 outro_topo = {"topo-poster.webp", "topo-celular-poster.webp"} - {esperado}
                 self.assertFalse(outro_topo & set(pedidos), nome)

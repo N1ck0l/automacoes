@@ -723,7 +723,15 @@ p { margin: 0; }
 .ampliavel-mini .moldura-celular { width: 52%; margin-left: auto; padding: 6px; border-radius: 22px; }
 .vitrine:nth-child(even) .ampliavel-mini .moldura-celular { margin-left: 0; }
 .ampliavel-mini .moldura-celular img { border-radius: 17px; }
-.ampliavel-mini .moldura-navegador::before { height: 16px; background-size: 60% 100%; }
+/* barra menor na janela pequena: os pontinhos são redesenhados no tamanho dela (encolher o fundo os repetia e cortava) */
+.ampliavel-mini .moldura-navegador::before {
+  height: 16px;
+  background:
+    radial-gradient(circle at 10px 8px, #F87171 2.6px, transparent 3.1px),
+    radial-gradient(circle at 19px 8px, #FBBF24 2.6px, transparent 3.1px),
+    radial-gradient(circle at 28px 8px, var(--menta) 2.6px, transparent 3.1px),
+    var(--tinta-2);
+}
 
 /* Captura ampliada */
 dialog.ampliar {

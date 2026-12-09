@@ -128,8 +128,12 @@ class TestMarcacao(unittest.TestCase):
             topo, *resto = _documento(pagina).posteres
             self.assertEqual(topo.get("fetchpriority"), "high", pagina.parent.name)
             self.assertNotIn("loading", topo, pagina.parent.name)
-            self.assertIn("topo-celular-poster.webp 720w", topo.get("srcset", ""), pagina.parent.name)
-            self.assertIn("topo-poster.webp 1600w", topo.get("srcset", ""), pagina.parent.name)
+            # celular em pé recebe o recorte vertical da cena (o mesmo do vídeo do celular); o resto, a cena inteira
+            html = pagina.read_text(encoding="utf-8")
+            self.assertRegex(html, r'<picture>\s*<source media="\(max-width: 900px\) and \(max-aspect-ratio: 3/4\)" '
+                                   r'srcset="[./]*assets/cenas/topo-celular-poster\.webp"[^>]*>\s*<img class="cena-poster" src="[./]*assets/cenas/topo-poster\.webp"',
+                             pagina.parent.name)
+            self.assertNotIn("srcset", topo, pagina.parent.name)
             for img in resto:
                 self.assertEqual(img.get("loading"), "lazy", img["src"])
 
@@ -175,6 +179,13 @@ class TestCodificar(unittest.TestCase):
         r = self._rodar("entrada.mp4", "topo", "--inicio", FFMPEG="true")
         self.assertEqual(r.returncode, 2)
         self.assertIn("uso:", r.stderr)
+
+    def test_foco_fora_do_quadro_e_recusado(self):
+        # o foco é a área da tela, em frações do quadro: x,y,largura,altura entre 0 e 1
+        for foco in ("tela", "0.5,0.5,0.4", "0.5,0.5,0.8,0.2", "1.2,0,0.1,0.1"):
+            r = self._rodar("entrada.mp4", "topo", "--foco", foco, FFMPEG="true")
+            self.assertEqual(r.returncode, 2, foco)
+            self.assertIn("--foco", r.stderr, foco)
 
 
 @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "ffmpeg indisponível")
@@ -236,6 +247,32 @@ class TestCodificarDePontaAPonta(unittest.TestCase):
         canto = self._cor_media(poster, "64:36:0:0")
         self.assertLess(sum(canto), sum(meio) - 30, f"canto {canto}, meio {meio}")
         self.assertGreater(meio[1], meio[0], f"meio {meio} sem puxar para o verde")
+
+    def test_sobra_de_orcamento_vira_qualidade(self):
+        # clipe leve: cabe com folga, então sai na melhor qualidade da escada, e o pôster vem da cena, não do vídeo comprimido
+        entrada = self._clipe("leve.mp4", "testsrc2=s=640x360:r=24", segundos=2)
+        r = self._rodar(str(entrada), "restaurante", "--duracao", "1", "--largura", "640")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertRegex(r.stdout, r"restaurante\.mp4: \d+ KB \(limite 700 KB, crf 24\)")
+        self.assertRegex(r.stdout, r"restaurante-poster\.webp: \d+ KB \(limite 90 KB, qualidade 88\)")
+
+    def test_cena_pesada_desce_a_escada_ate_caber(self):
+        # ruído que só cabe na qualidade mais baixa: o resultado é aceito, mas no último degrau
+        entrada = self._clipe("pesado.mp4", "nullsrc=s=384x216:r=24,geq=random(1)*255:128:128", segundos=2)
+        r = self._rodar(str(entrada), "restaurante", "--duracao", "1", "--largura", "384")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertRegex(r.stdout, r"restaurante\.mp4: \d+ KB \(limite 700 KB, crf 28\)")
+        self.assertLessEqual((self.pasta / "assets/video/restaurante.mp4").stat().st_size, 700 * KB)
+
+    def test_foco_gasta_mais_bits_na_area_da_tela(self):
+        entrada = self._clipe("tela.mp4", "testsrc2=s=640x360:r=24", segundos=2)
+        mp4 = self.pasta / "assets/video/restaurante.mp4"
+        self.assertEqual(self._rodar(str(entrada), "restaurante", "--duracao", "1", "--largura", "640").returncode, 0)
+        sem = mp4.stat().st_size
+        r = self._rodar(str(entrada), "restaurante", "--duracao", "1", "--largura", "640", "--foco", "0.3,0.2,0.5,0.6", "--foco", "0,0,0.1,0.1")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("foco", r.stdout)
+        self.assertGreater(mp4.stat().st_size, sem * 1.08, "o foco não mudou o peso do vídeo")
 
     def test_recusa_o_que_passa_do_orcamento(self):
         # 1 s de ruído em 480×270 não comprime: o MP4 sai com ~940 KB, acima dos 700 KB, e o teste leva ~2 s

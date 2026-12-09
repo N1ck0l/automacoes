@@ -114,6 +114,35 @@ class TestCinema(unittest.TestCase):
             self.assertAlmostEqual(m["foto"], m["vizinha"], delta=2, msg=arquivo.parent.name)
             self.assertAlmostEqual(m["titulo"], m["titulo_vizinho"], delta=2, msg=arquivo.parent.name)
 
+    def test_janelinha_pequena_tem_um_so_jogo_de_botoes_inteiros(self):
+        # a janela pequena dos projetos encolhe a barra do navegador: os três pontinhos não podem repetir nem sair cortados
+        import io
+        from PIL import Image
+        for arquivo in PAGINAS:
+            pagina = self._abrir(arquivo)
+            pagina.add_style_tag(content=".js .moldura { opacity: 1 !important; transform: none !important; transition: none !important; animation: none !important; }")
+            alvo = pagina.locator(".ampliavel-mini .moldura-navegador").first
+            alvo.scroll_into_view_if_needed()
+            pagina.wait_for_timeout(300)
+            foto = Image.open(io.BytesIO(alvo.screenshot())).convert("RGB")
+            barra = foto.crop((0, 0, foto.width, 16))
+            vermelho = [[r > 200 and g < 150 and b < 150 for r, g, b in (barra.getpixel((x, y)) for x in range(barra.width))] for y in range(barra.height)]
+            colunas = [any(linha[x] for linha in vermelho) for x in range(barra.width)]
+            grupos = sum(1 for x in range(barra.width) if colunas[x] and (x == 0 or not colunas[x - 1]))
+            self.assertEqual(grupos, 1, f"{arquivo.parent.name}: {grupos} botões vermelhos na barra")
+            linhas = [y for y in range(barra.height) if any(vermelho[y])]
+            self.assertGreater(min(linhas), 1, f"{arquivo.parent.name}: botão cortado em cima")
+            self.assertLess(max(linhas), 14, f"{arquivo.parent.name}: botão cortado embaixo")
+
+    def test_video_do_topo_certo_para_cada_tela(self):
+        # em pé no celular, o recorte vertical; deitado ou no computador, a cena inteira, com o MP4 (que tem foco na tela) na frente
+        for arquivo in PAGINAS:
+            for largura, altura, esperado in ((390, 844, ["topo-celular.mp4"]), (844, 390, ["topo.mp4", "topo.webm"]), (1440, 900, ["topo.mp4", "topo.webm"])):
+                pagina = self._abrir(arquivo, largura, altura)
+                pagina.wait_for_timeout(600)
+                fontes = pagina.evaluate("[...document.querySelectorAll('#topo video source')].map(s => s.getAttribute('src').split('/').pop())")
+                self.assertEqual(fontes, esperado, f"{arquivo.parent.name} {largura}x{altura}")
+
     def test_celular_deitado_mostra_o_botao_na_primeira_tela(self):
         # com o celular deitado sobra pouca altura: o título encolhe para o botão do WhatsApp caber sem rolar
         for arquivo in PAGINAS:

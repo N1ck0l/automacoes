@@ -461,7 +461,8 @@
     window.__cenas = estado;
     var economia = !!(navigator.connection && navigator.connection.saveData);
     if (!videos.length || semMovimento || economia || !temIO) return;
-    var celular = !!(window.matchMedia && window.matchMedia("(max-width: 900px)").matches);
+    // celular em pé: o topo usa o recorte vertical da cena (a mesma condição do <picture> do pôster)
+    var celular = !!(window.matchMedia && window.matchMedia("(max-width: 900px) and (max-aspect-ratio: 3/4)").matches);
 
     function carregar(v) {
       if (v.__carregado) return;
@@ -469,7 +470,8 @@
       estado.carregadas++;
       var celularMp4 = celular && v.getAttribute("data-mp4-celular");
       var fontes = celularMp4 ? [[celularMp4, "video/mp4"]]
-        : [[v.getAttribute("data-webm"), "video/webm"], [v.getAttribute("data-mp4"), "video/mp4"]];
+        // o MP4 vai na frente: é nele que a área das telas recebe mais qualidade; o WebM fica para quem não toca H.264
+        : [[v.getAttribute("data-mp4"), "video/mp4"], [v.getAttribute("data-webm"), "video/webm"]];
       fontes.forEach(function (f) {
         if (!f[0]) return;
         var s = document.createElement("source");
